@@ -1,19 +1,21 @@
 (() => {
+  // Payouts fitted to the pyramid-Galton pin layout (~96–98% RTP).
+  // Old sparse pins spread balls almost flat → edge jackpots hit far too often.
   const TABLES = {
     low: {
-      8: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6],
-      12: [8, 3, 1.5, 1.1, 1, 0.5, 0.5, 1, 1.1, 1.5, 3, 8],
-      14: [7, 4, 1.9, 1.3, 1.1, 1, 0.5, 0.3, 0.5, 1, 1.1, 1.3, 1.9, 4, 7],
+      8: [3.3, 1.9, 1.1, 0.75, 0.35, 0.75, 1.1, 1.9, 3.3],
+      12: [4.8, 2.4, 1.4, 1.1, 0.75, 0.5, 0.5, 0.75, 1.1, 1.4, 2.4, 4.8],
+      14: [9.5, 4.7, 2.6, 1.8, 1.4, 1.1, 0.7, 0.45, 0.7, 1.1, 1.4, 1.8, 2.6, 4.7, 9.5],
     },
     medium: {
-      8: [13, 3, 1.3, 0.7, 0.4, 0.7, 1.3, 3, 13],
-      12: [16, 5, 2, 1.1, 0.5, 0.3, 0.3, 0.5, 1.1, 2, 5, 16],
-      14: [18, 6, 3, 1.5, 0.8, 0.5, 0.3, 0.2, 0.3, 0.5, 0.8, 1.5, 3, 6, 18],
+      8: [5.5, 2.1, 1.1, 0.5, 0.25, 0.5, 1.1, 2.1, 5.5],
+      12: [9.5, 3.9, 1.8, 0.95, 0.5, 0.3, 0.3, 0.5, 0.95, 1.8, 3.9, 9.5],
+      14: [33, 10.5, 5.2, 2.6, 1.5, 0.9, 0.55, 0.3, 0.55, 0.9, 1.5, 2.6, 5.2, 10.5, 33],
     },
     high: {
-      8: [29, 4, 1.5, 0.3, 0.2, 0.3, 1.5, 4, 29],
-      12: [76, 10, 3, 0.9, 0.3, 0.2, 0.2, 0.3, 0.9, 3, 10, 76],
-      14: [110, 14, 4, 1.2, 0.4, 0.2, 0.15, 0.1, 0.15, 0.2, 0.4, 1.2, 4, 14, 110],
+      8: [8, 2.5, 0.7, 0.25, 0.14, 0.25, 0.7, 2.5, 8],
+      12: [18, 5, 1.6, 0.6, 0.2, 0.1, 0.1, 0.2, 0.6, 1.6, 5, 18],
+      14: [130, 25, 9, 3.2, 1.2, 0.5, 0.25, 0.15, 0.25, 0.5, 1.2, 3.2, 9, 25, 130],
     },
   };
 
@@ -89,18 +91,48 @@
 
   function buildPegs() {
     pegs = [];
-    const usable = BOTTOM - TOP - 40;
-    const rowGap = usable / (rows + 1);
+    const bins = multipliers.length;
+    const { margin, slotW } = slotBounds();
+    // Expanding Galton pyramid: pitch locked to slot width, hex stagger.
+    // Deeper boards use a slightly looser pack so variance can grow.
+    const pitchScale = rows <= 8 ? 1 : rows <= 12 ? 1.02 : 1.08;
+    const gapScale = rows <= 8 ? 0.9 : rows <= 12 ? 0.86 : 0.82;
+    const pitch = slotW * pitchScale;
+    const usable = BOTTOM - TOP - 30;
+    const rowGap = Math.min(usable / (rows - 0.1), pitch * gapScale);
+    const y0 = TOP + 14;
+    const growRows = rows <= 8 ? rows - 1 : Math.floor(rows * 0.7);
+
     for (let row = 0; row < rows; row++) {
-      const count = row + 3;
-      const y = TOP + 24 + row * rowGap;
-      const span = W * (0.62 + Math.min(row, rows) * 0.012);
-      const startX = (W - span) / 2;
+      const y = y0 + row * rowGap;
+      const t = Math.min(1, row / Math.max(growRows, 1));
+      const count = Math.max(3, Math.min(bins + 1, Math.round(3 + t * (bins + 1 - 3))));
+      const span = (count - 1) * pitch;
+      let startX = W / 2 - span / 2;
+      if (row % 2 === 1) startX += pitch * 0.5;
       for (let i = 0; i < count; i++) {
-        const x = startX + (i / Math.max(count - 1, 1)) * span;
-        pegs.push({ x, y });
+        const x = startX + i * pitch;
+        if (x >= margin - 6 && x <= W - margin + 6) pegs.push({ x, y });
       }
     }
+
+    // Throat pegs above the outer slots — deflect most edge approaches inward
+    // so jackpots stay rare without removing them.
+    const throatY = BOTTOM - 22;
+    pegs.push({ x: margin + slotW * 0.85, y: throatY });
+    pegs.push({ x: W - margin - slotW * 0.85, y: throatY });
+    if (bins >= 12) {
+      pegs.push({ x: margin + slotW * 1.7, y: throatY - rowGap * 0.55 });
+      pegs.push({ x: W - margin - slotW * 1.7, y: throatY - rowGap * 0.55 });
+    }
+  }
+
+  function bounceParams() {
+    // Softer lateral noise than the old 0.95 kick so the pin lattice
+    // actually shapes a center-weighted distribution.
+    if (rows <= 8) return { kick: 0.58, minKick: 0.36 };
+    if (rows <= 12) return { kick: 0.68, minKick: 0.4 };
+    return { kick: 0.82, minKick: 0.48 };
   }
 
   function slotBounds() {
@@ -186,24 +218,40 @@
     });
   }
 
+  function ensureLoop() {
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+
   function drop(count) {
     const now = performance.now();
     if (now < dropLockUntil) return;
-    dropLockUntil = now + 120;
 
     const total = bet * count;
     if (!Bankroll.canBet(total)) {
       setStatus("Not enough chips.", "lose");
       return;
     }
+
+    // Only lock after a successful wager so a failed click isn't "eaten"
+    dropLockUntil = now + 120;
     Sfx.unlock();
     Bankroll.bet(total);
     setStatus(count > 1 ? `Dropped ×${count}` : "Ball away");
+
+    const paid = bet;
     for (let i = 0; i < count; i++) {
-      window.setTimeout(() => spawnBall(bet), i * 160);
+      if (i === 0) {
+        // Spawn immediately so the rAF loop never starts empty and exits
+        spawnBall(paid);
+        ensureLoop();
+      } else {
+        window.setTimeout(() => {
+          spawnBall(paid);
+          ensureLoop();
+        }, i * 160);
+      }
     }
     syncOptionLocks();
-    if (!raf) raf = requestAnimationFrame(step);
   }
 
   function syncOptionLocks() {
@@ -214,8 +262,10 @@
   }
 
   function step() {
-    const wallL = W * 0.08 + BALL_R;
-    const wallR = W * 0.92 - BALL_R;
+    const { margin } = slotBounds();
+    const wallL = margin + BALL_R;
+    const wallR = W - margin - BALL_R;
+    const { kick, minKick } = bounceParams();
     const now = performance.now();
 
     for (const ball of balls) {
@@ -226,11 +276,11 @@
 
       if (ball.x < wallL) {
         ball.x = wallL;
-        ball.vx = Math.abs(ball.vx) * 0.7;
+        ball.vx = Math.abs(ball.vx) * 0.55;
       }
       if (ball.x > wallR) {
         ball.x = wallR;
-        ball.vx = -Math.abs(ball.vx) * 0.7;
+        ball.vx = -Math.abs(ball.vx) * 0.55;
       }
 
       pegs.forEach((p, pi) => {
@@ -244,11 +294,11 @@
           ball.x = p.x + nx * min;
           ball.y = p.y + ny * min;
           const dot = ball.vx * nx + ball.vy * ny;
-          ball.vx = (ball.vx - 1.7 * dot * nx) * 0.72;
-          ball.vy = (ball.vy - 1.7 * dot * ny) * 0.72;
-          ball.vx += (Math.random() - 0.5) * 0.95;
-          if (Math.abs(ball.vx) < 0.35) {
-            ball.vx += Math.random() < 0.5 ? -0.55 : 0.55;
+          ball.vx = (ball.vx - 1.6 * dot * nx) * 0.74;
+          ball.vy = (ball.vy - 1.6 * dot * ny) * 0.74;
+          ball.vx += (Math.random() - 0.5) * kick;
+          if (Math.abs(ball.vx) < 0.3) {
+            ball.vx += Math.random() < 0.5 ? -minKick : minKick;
           }
           if (ball.lastPeg !== pi || now > ball.pegCool) {
             ball.lastPeg = pi;
@@ -259,9 +309,9 @@
       });
 
       const speed = Math.hypot(ball.vx, ball.vy);
-      if (speed > 9) {
-        ball.vx *= 9 / speed;
-        ball.vy *= 9 / speed;
+      if (speed > 8.5) {
+        ball.vx *= 8.5 / speed;
+        ball.vy *= 8.5 / speed;
       }
 
       if (ball.y >= BOTTOM - BALL_R) finishBall(ball);
