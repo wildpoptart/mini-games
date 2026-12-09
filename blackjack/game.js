@@ -14,22 +14,12 @@
   const dealerHand = $("dealer-hand");
   const dealerScore = $("dealer-score");
   const seats = $("player-seats");
-
-  function setBet(n) {
-    unitBet = n;
-    $("bet-amount").textContent = String(n);
-    document.querySelectorAll(".chip").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
-  }
-
-  document.querySelectorAll(".chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (phase !== "idle" && phase !== "done") return;
-      setBet(Number(btn.dataset.bet));
-    });
+  const betUI = BetUI.mount($("bet-mount"), {
+    initial: 25,
+    onChange: (n) => {
+      unitBet = n;
+    },
   });
-  setBet(25);
 
   function softLabel(hand) {
     let total = 0;
@@ -149,9 +139,7 @@
     $("double").disabled = !playing || !hand || hand.cards.length !== 2;
     $("split").disabled = !playing || !hand || !canSplit(hand);
     $("insurance").disabled = phase !== "insure";
-    document.querySelectorAll(".chip").forEach((b) => {
-      b.disabled = playing || phase === "insure";
-    });
+    betUI.setDisabled(playing || phase === "insure");
   }
 
   function setStatus(text, kind = "") {

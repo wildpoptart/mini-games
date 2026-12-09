@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Coin Flip · Mini Casino</title>
+    <title>Coin Flip · Mini Casinó</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,35 +19,32 @@
       <div class="bank"><strong data-bank>0</strong></div>
     </header>
 
-    <main>
-      <div class="history-row" id="history"></div>
-      <div class="stage-frame">
-        <div class="coin" id="coin" aria-live="polite">
-          <span id="coin-label">H</span>
+    <main class="game-shell">
+      <div class="game-board">
+        <div class="history-row" id="history"></div>
+        <div class="stage-frame">
+          <div class="coin" id="coin" aria-live="polite">
+            <span id="coin-label">H</span>
+          </div>
+        </div>
+        <div class="status" id="status">Pick a side</div>
+        <div class="choice-bar">
+          <button class="chip" data-side="heads">Heads</button>
+          <button class="chip" data-side="tails">Tails</button>
         </div>
       </div>
-      <div class="status" id="status">Pick a side</div>
-
-      <div class="choice-bar">
-        <button class="chip" data-side="heads">Heads</button>
-        <button class="chip" data-side="tails">Tails</button>
-      </div>
-
-      <div class="bet-bar">
-        <button class="chip" data-bet="10">10</button>
-        <button class="chip" data-bet="25">25</button>
-        <button class="chip" data-bet="50">50</button>
-        <button class="chip" data-bet="100">100</button>
-        <div class="bet-display">Bet <strong id="bet-amount">25</strong> · Pays 1.95×</div>
-      </div>
-
-      <div class="actions">
-        <button class="btn primary" id="flip">Flip</button>
+      <div class="game-dock">
+        <div id="bet-mount"></div>
+        <p class="hint">Pays 1.95×</p>
+        <div class="actions">
+          <button class="btn primary" id="flip">Flip</button>
+        </div>
       </div>
     </main>
 
     <script src="../shared/js/icons.js"></script>
     <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/bets.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

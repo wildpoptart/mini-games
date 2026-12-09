@@ -16,21 +16,12 @@
   const sub = $("sub");
   const holdBtn = $("hold");
 
-  function setBet(n) {
-    bet = n;
-    $("bet-amount").textContent = String(n);
-    document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
-  }
-
-  document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (holding || armed) return;
-      setBet(Number(btn.dataset.bet));
-    });
+  const betUI = BetUI.mount($("bet-mount"), {
+    initial: 25,
+    onChange: (n) => {
+      bet = n;
+    },
   });
-  setBet(25);
 
   function setStatus(text, kind = "") {
     status.textContent = text;
@@ -60,9 +51,7 @@
   }
 
   function setControls(locked) {
-    document.querySelectorAll(".chip[data-bet]").forEach((b) => {
-      b.disabled = locked;
-    });
+    betUI.setDisabled(locked);
   }
 
   function startHold(e) {

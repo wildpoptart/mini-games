@@ -11,21 +11,12 @@
   const playerHand = $("player-hand");
   const dealerHand = $("dealer-hand");
 
-  function setBet(n) {
-    bet = n;
-    $("bet-amount").textContent = String(n);
-    document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
-  }
-
-  document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (phase === "tie") return;
-      setBet(Number(btn.dataset.bet));
-    });
+  const betUI = BetUI.mount($("bet-mount"), {
+    initial: 25,
+    onChange: (n) => {
+      bet = n;
+    },
   });
-  setBet(25);
 
   function setStatus(text, kind = "") {
     status.textContent = text;
@@ -55,16 +46,14 @@
   }
 
   function paint() {
-    Cards.renderHand(dealerHand, dealer ? [dealer] : []);
-    Cards.renderHand(playerHand, player ? [player] : []);
+    Cards.renderHand(dealerHand, dealer ? [dealer] : [], { animate: false });
+    Cards.renderHand(playerHand, player ? [player] : [], { animate: false });
     $("dealer-score").textContent = dealer ? dealer.rank : "";
     $("player-score").textContent = player ? player.rank : "";
     $("deal").disabled = phase === "tie";
     $("war").disabled = phase !== "tie";
     $("surrender").disabled = phase !== "tie";
-    document.querySelectorAll(".chip[data-bet]").forEach((b) => {
-      b.disabled = phase === "tie";
-    });
+    betUI.setDisabled(phase === "tie");
   }
 
   function deal() {

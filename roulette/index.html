@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Roulette · Mini Casino</title>
+    <title>Roulette · Mini Casinó</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,39 +19,39 @@
       <div class="bank"><strong data-bank>0</strong></div>
     </header>
 
-    <main class="roulette-main">
-      <div class="history-row" id="history"></div>
-
-      <div class="roulette-wrap">
-        <div class="wheel-stage">
-          <div class="wheel-pointer" aria-hidden="true"></div>
-          <canvas id="wheel" width="320" height="320" aria-label="Roulette wheel"></canvas>
+    <main class="game-shell roulette-shell">
+      <div class="game-board roulette-board">
+        <div class="history-row" id="history"></div>
+        <div class="roulette-wrap">
+          <div class="wheel-stage">
+            <div class="wheel-pointer" aria-hidden="true"></div>
+            <canvas id="wheel" width="320" height="320" aria-label="Roulette wheel"></canvas>
+          </div>
+          <div class="roulette-result" id="result">—</div>
+          <div class="status" id="status">Place chips on the table</div>
         </div>
-        <div class="roulette-result" id="result">—</div>
-        <div class="status" id="status">Place chips on the table</div>
       </div>
 
-      <div id="bet-mount"></div>
-      <div class="bet-display">On table <strong id="table-total">0</strong></div>
-
-      <label class="lock-row">
-        <input type="checkbox" id="lock-bets" />
-        <span>Lock bets — keep the same spots after each spin</span>
-      </label>
-
-      <div class="roulette-table">
-        <button type="button" class="bet-cell zero" data-pick="n0">0</button>
-        <div class="number-grid" id="numbers"></div>
-        <div class="side-bets" id="columns"></div>
-        <div class="outside-bets" id="outside"></div>
-        <div class="dozen-bets" id="dozens"></div>
-      </div>
-
-      <div class="actions">
-        <button class="btn primary" id="spin">Spin</button>
-        <button class="btn" id="undo">Undo</button>
-        <button class="btn" id="clear">Clear</button>
-        <button class="btn" id="rebet">Rebet</button>
+      <div class="game-dock roulette-dock">
+        <div id="bet-mount"></div>
+        <div class="bet-display">On table <strong id="table-total">0</strong></div>
+        <label class="lock-row">
+          <input type="checkbox" id="lock-bets" />
+          <span>Lock bets</span>
+        </label>
+        <div class="roulette-table">
+          <button type="button" class="bet-cell zero" data-pick="n0">0</button>
+          <div class="number-grid" id="numbers"></div>
+          <div class="side-bets" id="columns"></div>
+          <div class="outside-bets" id="outside"></div>
+          <div class="dozen-bets" id="dozens"></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="spin">Spin</button>
+          <button class="btn" id="undo">Undo</button>
+          <button class="btn" id="clear">Clear</button>
+          <button class="btn" id="rebet">Rebet</button>
+        </div>
       </div>
     </main>
 

@@ -1,9 +1,10 @@
-/** Shared chip-size controls: presets, custom, ¼ / ½ / all-in */
+/** Shared chip-size controls: presets, custom, ¼ / ½ / ALL IN */
 const BetUI = (() => {
   function mount(root, opts = {}) {
     const {
       initial = 25,
-      presets = [5, 10, 25, 50, 100],
+      presets = [10, 25, 50, 100],
+      label = "Bet",
       onChange = () => {},
       getBank = () => (typeof Bankroll !== "undefined" ? Bankroll.get() : 0),
     } = opts;
@@ -16,13 +17,13 @@ const BetUI = (() => {
         <div class="bet-quick">
           <button type="button" class="chip ghost" data-frac="0.25">¼</button>
           <button type="button" class="chip ghost" data-frac="0.5">½</button>
-          <button type="button" class="chip ghost" data-frac="1">All in</button>
+          <button type="button" class="chip ghost" data-frac="1">ALL IN</button>
         </div>
         <label class="bet-custom">
           <span class="label">Custom</span>
           <input type="number" min="1" step="1" inputmode="numeric" />
         </label>
-        <div class="bet-display">Chip <strong data-bet-val>${amount}</strong></div>
+        <div class="bet-display">${label} <strong data-bet-val>${amount}</strong></div>
       </div>
     `;
 
@@ -43,7 +44,7 @@ const BetUI = (() => {
       const bank = getBank();
       amount = Math.max(1, Math.floor(Number(n) || 1));
       if (bank > 0) amount = Math.min(amount, bank);
-      valEl.textContent = String(amount);
+      valEl.textContent = amount.toLocaleString();
       if (syncInput) input.value = String(amount);
       root.querySelectorAll(".chip[data-bet]").forEach((btn) => {
         btn.classList.toggle("active", Number(btn.dataset.bet) === amount);

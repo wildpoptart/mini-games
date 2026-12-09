@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Poker · Mini Casino</title>
+    <title>Poker · Mini Casinó</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,62 +19,62 @@
       <div class="bank"><strong data-bank>0</strong></div>
     </header>
 
-    <main class="poker-main">
+    <main class="game-shell poker-main">
       <section id="lobby" class="poker-lobby">
-        <h2>Create a room</h2>
-        <p class="lobby-copy">Texas Hold’em vs bots. Pick a table size and buy in.</p>
+        <div class="lobby-panel">
+          <h2>Create a room</h2>
+          <p class="lobby-copy">Texas Hold’em vs bots. Pick a table size and buy in.</p>
 
-        <div class="label">Players at table</div>
-        <div class="choice-bar" id="seat-choices">
-          <button class="chip" data-seats="2">2</button>
-          <button class="chip active" data-seats="4">4</button>
-          <button class="chip" data-seats="6">6</button>
-          <button class="chip" data-seats="8">8</button>
-        </div>
+          <div class="label">Players at table</div>
+          <div class="choice-bar" id="seat-choices">
+            <button class="chip" data-seats="2">2</button>
+            <button class="chip active" data-seats="4">4</button>
+            <button class="chip" data-seats="6">6</button>
+            <button class="chip" data-seats="8">8</button>
+          </div>
 
-        <div class="label">Buy-in</div>
-        <div class="choice-bar" id="buyin-choices">
-          <button class="chip" data-buyin="200">200</button>
-          <button class="chip active" data-buyin="500">500</button>
-          <button class="chip" data-buyin="1000">1000</button>
-        </div>
-        <p class="hint">Blinds 5 / 10 · You sit at the bottom seat</p>
+          <div class="label">Buy-in</div>
+          <div id="buyin-mount"></div>
+          <p class="hint">Blinds 5 / 10 · You sit at the bottom of the table</p>
 
-        <div class="actions">
-          <button class="btn primary" id="start-room">Open table</button>
+          <div class="actions">
+            <button class="btn primary" id="start-room">Open table</button>
+          </div>
+          <div class="status" id="lobby-status"></div>
         </div>
-        <div class="status" id="lobby-status"></div>
       </section>
 
       <section id="table-view" class="poker-table-view hidden">
-        <div class="table-meta">
-          <span>Blinds 5/10</span>
-          <span>Pot <strong id="pot">0</strong></span>
-          <button type="button" class="chip ghost" id="leave">Leave</button>
-        </div>
-
-        <div class="poker-table" id="table">
-          <div class="community">
-            <div class="label">Board</div>
-            <div class="hand" id="board"></div>
+        <div class="game-board">
+          <div class="table-meta">
+            <span>Blinds 5/10</span>
+            <span>Pot <strong id="pot">0</strong></span>
+            <button type="button" class="chip ghost" id="leave">Leave</button>
           </div>
-          <div id="seats" class="seats"></div>
+          <div class="poker-table" id="table">
+            <div class="community">
+              <div class="label">Board</div>
+              <div class="hand" id="board"></div>
+            </div>
+            <div id="seats" class="seats"></div>
+          </div>
+          <div class="status" id="status">Your action</div>
         </div>
-
-        <div class="status" id="status">Your action</div>
-
-        <div class="actions" id="actions">
-          <button class="btn" id="fold" disabled>Fold</button>
-          <button class="btn" id="checkcall" disabled>Check</button>
-          <button class="btn" id="raise" disabled>Raise</button>
-          <button class="btn primary" id="next-hand" disabled>Next hand</button>
+        <div class="game-dock">
+          <div class="actions" id="actions">
+            <button class="btn" id="fold" disabled>Fold</button>
+            <button class="btn" id="checkcall" disabled>Check</button>
+            <button class="btn" id="raise" disabled>Raise</button>
+            <button class="btn primary" id="next-hand" disabled>Next hand</button>
+          </div>
+          <p class="hint" id="action-hint">Fold · Check/Call · Raise</p>
         </div>
-        <p class="hint" id="action-hint">Fold · Check/Call · Raise (2×)</p>
       </section>
     </main>
 
     <script src="../shared/js/icons.js"></script>
     <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/bets.js"></script>
     <script src="../shared/js/cards.js"></script>
     <script src="game.js"></script>
   </body>

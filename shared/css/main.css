@@ -17,8 +17,9 @@
   --radius: 4px;
   --font: "DM Sans", "Helvetica Neue", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
-  --header-h: 56px;
+  --header-h: 52px;
   --max: 520px;
+  --max-wide: 1120px;
 }
 
 *,
@@ -130,84 +131,79 @@ main {
   width: 100%;
   max-width: var(--max);
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 16px 16px 24px;
 }
 
-.hub main {
-  max-width: 640px;
+.hub main,
+.hub-layout {
+  max-width: var(--max-wide);
 }
 
 /* Hub */
+.hub-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .hub-hero {
-  text-align: center;
-  padding: 48px 0 36px;
+  text-align: left;
+  padding: 8px 0 12px;
 }
 
 .hub-hero h1 {
   margin: 0;
-  font-size: clamp(2.4rem, 8vw, 3.5rem);
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
 }
 
 .hub-hero p {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
-.game-list {
+.game-grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
 }
 
-.game-list li {
-  border-bottom: 1px solid var(--line);
-}
-
-.game-list a {
+.game-grid a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 4px;
-  transition: background 0.15s ease;
+  gap: 12px;
+  padding: 14px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.game-list a:hover {
+.game-grid a:hover {
   background: var(--bg-subtle);
+  border-color: var(--ink);
 }
 
-.game-list .game-entry {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.game-list .game-icon {
-  width: 36px;
-  height: 36px;
+.game-grid .game-icon {
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
 }
 
-.game-list .name {
-  font-size: 1.15rem;
+.game-grid .name {
+  font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.game-list .meta {
-  font-size: 0.85rem;
+.game-grid .meta {
+  font-size: 0.8rem;
   color: var(--muted);
-}
-
-.game-list .arrow {
-  color: var(--line-strong);
-  font-size: 1.25rem;
 }
 
 /* Single-color game symbols */
@@ -445,10 +441,43 @@ main {
 }
 
 .hub-footer {
-  margin-top: 40px;
-  text-align: center;
+  margin: 12px 0 0;
+  text-align: left;
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+/* Game shell — board + dock */
+.game-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: var(--max-wide);
+}
+
+.game-board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-dock {
+  flex-shrink: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.game-dock .actions {
+  margin-top: 12px;
+}
+
+.game-dock .hint {
+  margin-top: 8px;
+}
+
+.game-dock .bet-bar-ext {
+  margin-bottom: 0;
 }
 
 .hub-footer button {
@@ -459,8 +488,8 @@ main {
 
 /* Local profile */
 .profile {
-  margin: 0 0 32px;
-  padding: 20px 0;
+  margin: 0;
+  padding: 14px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -767,7 +796,7 @@ main {
 }
 
 .seat {
-  margin-bottom: 28px;
+  margin-bottom: 14px;
   transition: opacity 0.25s ease;
 }
 
@@ -1410,43 +1439,57 @@ main {
 .poker-table .community {
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -58%);
+  top: 42%;
+  transform: translate(-50%, -50%);
   text-align: center;
-  z-index: 2;
+  z-index: 5;
+  pointer-events: none;
 }
 
 .poker-table .community .hand {
   min-height: 72px;
+  position: relative;
+  z-index: 5;
 }
 
 .seats {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
 .pseat {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 120px;
-  margin-left: -60px;
-  margin-top: -58px;
-  transform: rotate(var(--a)) translateY(min(38vw, 155px)) rotate(calc(-1 * var(--a)));
+  width: 132px;
+  margin-left: -66px;
+  margin-top: -62px;
+  /* 0deg = middle bottom (hero) */
+  transform: rotate(var(--a)) translateY(min(40vw, 168px)) rotate(calc(-1 * var(--a)));
   text-align: center;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, outline-color 0.15s ease;
+  border-radius: 10px;
+  padding: 6px 4px 8px;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  background: transparent;
 }
 
 .pseat .hand {
   min-height: 64px;
   gap: 4px;
   justify-content: center;
+  position: relative;
+  z-index: 2;
 }
 
 .pseat .card {
   width: 40px;
   height: 56px;
   font-size: 0.8rem;
+  position: relative;
+  z-index: 2;
 }
 
 .pseat-info {
@@ -1454,6 +1497,8 @@ main {
   font-size: 0.72rem;
   line-height: 1.3;
   color: var(--muted);
+  position: relative;
+  z-index: 1;
 }
 
 .pseat-info strong {
@@ -1461,12 +1506,24 @@ main {
   font-size: 0.8rem;
 }
 
-.pseat.hero .pseat-info strong {
-  color: var(--ink);
+.pseat.hero {
+  z-index: 8;
+}
+
+.pseat.hero .hand {
+  transform: scale(1.08);
+  transform-origin: center bottom;
 }
 
 .pseat.acting {
-  z-index: 3;
+  z-index: 12;
+  outline-color: var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.pseat.acting.hero {
+  outline-color: var(--win);
+  background: rgba(238, 246, 238, 0.95);
 }
 
 .pseat.acting .pseat-info {
@@ -1474,8 +1531,335 @@ main {
   font-weight: 600;
 }
 
+.pseat .turn-tag {
+  margin-top: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.pseat.acting.hero .turn-tag {
+  color: var(--win);
+}
+
 .pseat.folded {
-  opacity: 0.4;
+  opacity: 0.38;
+}
+
+.pseat.folded .hand {
+  z-index: 0;
+}
+
+#actions.your-turn .btn:not(:disabled) {
+  border-width: 2px;
+}
+
+#actions.your-turn .btn.primary:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+/* Desktop: fill viewport, avoid page scroll */
+@media (min-width: 900px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    height: 100vh;
+  }
+
+  main,
+  .game-shell,
+  .hub-layout {
+    max-width: var(--max-wide);
+    height: calc(100vh - var(--header-h));
+    padding: 12px 24px 14px;
+    overflow: hidden;
+  }
+
+  .hub-layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) 1fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+
+  .hub-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-right: 8px;
+    border-right: 1px solid var(--line);
+  }
+
+  .hub-hero {
+    padding: 4px 0 10px;
+  }
+
+  .hub-games {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .game-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    height: 100%;
+    align-content: start;
+  }
+
+  .game-grid a {
+    padding: 16px 14px;
+    height: 100%;
+    min-height: 88px;
+  }
+
+  .profile-note {
+    margin-top: 10px;
+  }
+
+  .game-shell {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+  }
+
+  .game-board {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .game-dock {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 20px;
+    align-items: end;
+    padding-top: 10px;
+  }
+
+  .game-dock #bet-mount {
+    grid-column: 1 / -1;
+  }
+
+  .game-dock .actions {
+    margin-top: 0;
+    justify-content: flex-end;
+  }
+
+  .game-dock .hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: left;
+  }
+
+  .bet-bar-ext {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px 12px;
+  }
+
+  .bet-presets,
+  .bet-quick {
+    justify-content: flex-start;
+  }
+
+  .bet-custom {
+    margin: 0;
+    max-width: 140px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bet-custom .label {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .bet-custom input {
+    width: 88px;
+    height: 36px;
+  }
+
+  .bet-display {
+    width: auto;
+    margin: 0;
+  }
+
+  .stage-frame {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    max-height: none;
+  }
+
+  .crash-stage {
+    flex: 1;
+    min-height: 240px;
+    height: 100%;
+    max-height: none;
+  }
+
+  .game-board {
+    gap: 6px;
+  }
+
+  .game-board .status {
+    flex-shrink: 0;
+  }
+
+  /* Roulette: wheel left, table right */
+  .roulette-shell {
+    grid-template-columns: minmax(280px, 380px) 1fr;
+    grid-template-rows: 1fr;
+    gap: 20px;
+  }
+
+  .roulette-board {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .roulette-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: none;
+    border-left: 1px solid var(--line);
+    padding: 0 0 0 20px;
+    overflow: auto;
+    min-height: 0;
+  }
+
+  .roulette-dock #bet-mount,
+  .roulette-dock .hint {
+    grid-column: auto;
+  }
+
+  .roulette-dock .actions {
+    justify-content: flex-start;
+  }
+
+  #wheel {
+    width: min(300px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* Plinko: board left, controls right */
+  .plinko-shell {
+    grid-template-columns: minmax(320px, 1fr) minmax(260px, 340px);
+    grid-template-rows: 1fr;
+    gap: 20px;
+  }
+
+  .plinko-board {
+    align-items: center;
+  }
+
+  .plinko-stage {
+    max-width: min(420px, 100%);
+    max-height: calc(100vh - var(--header-h) - 120px);
+    aspect-ratio: 1 / 1.15;
+  }
+
+  .plinko-shell .game-dock {
+    border-top: none;
+    border-left: 1px solid var(--line);
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .poker-main.game-shell {
+    max-width: var(--max-wide);
+    grid-template-rows: 1fr;
+  }
+
+  .poker-lobby {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+  }
+
+  .lobby-panel {
+    width: min(440px, 100%);
+  }
+
+  .poker-table-view:not(.hidden) {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    height: 100%;
+    min-height: 0;
+    gap: 10px;
+  }
+
+  .poker-table-view .game-board {
+    overflow: hidden;
+  }
+
+  .poker-table {
+    max-height: none;
+    height: 100%;
+    min-height: 320px;
+    aspect-ratio: auto;
+  }
+
+  .pseat {
+    transform: rotate(var(--a)) translateY(min(28vh, 200px)) rotate(calc(-1 * var(--a)));
+  }
+
+  .war-arena {
+    flex: 1;
+    align-content: center;
+  }
+
+  .history-row {
+    margin-top: 0;
+    margin-bottom: 8px;
+    min-height: 24px;
+  }
+
+  .status {
+    margin: 8px 0;
+  }
+
+  .goal-card {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+
+  .dock-row {
+    grid-template-columns: 1.2fr 0.8fr auto;
+    align-items: end;
+  }
+
+  .dock-row #bet-mount {
+    grid-column: 1;
+  }
+
+  .dock-row .field {
+    margin: 0;
+    max-width: none;
+  }
+
+  .dock-row .actions {
+    grid-column: auto;
+  }
+
+  .lock-row {
+    margin: 4px 0 8px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1497,6 +1881,10 @@ main {
   }
 
   .option-row {
+    grid-template-columns: 1fr;
+  }
+
+  .game-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -24,6 +24,14 @@
   const boardEl = $("board");
   const status = $("status");
   const lobbyStatus = $("lobby-status");
+  const buyInUI = BetUI.mount($("buyin-mount"), {
+    initial: 500,
+    presets: [200, 500, 1000],
+    label: "Buy-in",
+    onChange: (n) => {
+      buyIn = n;
+    },
+  });
 
   document.querySelectorAll("#seat-choices .chip").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -33,15 +41,6 @@
       });
     });
   });
-  document.querySelectorAll("#buyin-choices .chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      buyIn = Number(btn.dataset.buyin);
-      document.querySelectorAll("#buyin-choices .chip").forEach((b) => {
-        b.classList.toggle("active", Number(b.dataset.buyin) === buyIn);
-      });
-    });
-  });
-
   function setStatus(text, kind = "") {
     status.textContent = text;
     status.className = "status";
@@ -153,6 +152,7 @@
     Bankroll.bet(buyIn);
     heroStackHeld = buyIn;
     players = [];
+    seatsEl.replaceChildren();
     for (let i = 0; i < seats; i++) {
       const hero = i === 0;
       players.push({
@@ -247,9 +247,14 @@
 
     toAct = nextSeat(bb);
     $("next-hand").disabled = true;
+    // Force card DOM refresh for the new hole cards
+    [...seatsEl.children].forEach((s) => {
+      delete s.dataset.handKey;
+    });
     setActionButtons();
     paint();
-    setStatus("Preflop");
+    if (players[toAct]?.hero) setStatus("Your turn — preflop", "win");
+    else setStatus("Preflop");
     if (!players[toAct]?.hero) window.setTimeout(botLoop, 450);
   }
 
@@ -259,16 +264,25 @@
     const toCall = hero ? Math.max(0, currentBet - hero.bet) : 0;
     $("fold").disabled = !myTurn;
     $("checkcall").disabled = !myTurn;
-    $("raise").disabled = !myTurn || hero.stack <= toCall;
+    $("raise").disabled = !myTurn || !hero || hero.stack <= toCall;
     $("checkcall").textContent = toCall === 0 ? "Check" : `Call ${toCall}`;
     $("raise").textContent = `Raise ${Math.min(hero?.stack || 0, Math.max(minRaise, currentBet || BB))}`;
+    $("actions").classList.toggle("your-turn", myTurn);
     $("action-hint").textContent = myTurn
       ? toCall
-        ? `Call ${toCall} or raise · pot ${pot}`
-        : "Check or raise"
+        ? `Your turn · call ${toCall} or raise · pot ${pot}`
+        : "Your turn · check or raise"
       : handOver
         ? "Hand over"
-        : "Waiting on opponents…";
+        : `Waiting on ${players[toAct]?.name || "opponents"}…`;
+    if (myTurn && !status.textContent.toLowerCase().includes("your turn")) {
+      setStatus(
+        street === "preflop"
+          ? "Your turn — preflop"
+          : `Your turn — ${street}`,
+        "win"
+      );
+    }
   }
 
   function everyoneActed() {
@@ -468,39 +482,70 @@
     paint(true);
   }
 
+  function ensureSeats() {
+    seatsEl.style.setProperty("--n", String(players.length));
+    while (seatsEl.children.length > players.length) seatsEl.lastChild.remove();
+    players.forEach((p, i) => {
+      let seat = seatsEl.children[i];
+      if (!seat) {
+        seat = document.createElement("div");
+        seat.className = "pseat";
+        seat.dataset.seat = String(i);
+        seat.innerHTML = `<div class="hand"></div><div class="pseat-info"></div><div class="turn-tag" hidden>Turn</div>`;
+        seatsEl.appendChild(seat);
+      }
+      // Hero (i=0) sits middle-bottom; others fan clockwise.
+      const angle = (360 / players.length) * i;
+      seat.style.setProperty("--a", `${angle}deg`);
+      seat.style.zIndex = p.hero ? "8" : String(2 + ((i + 3) % players.length));
+    });
+  }
+
   function paint(reveal = handOver || street === "showdown") {
     $("pot").textContent = String(pot);
-    Cards.renderHand(boardEl, board, { animate: board.length > 0 });
+    Cards.renderHand(boardEl, board, { animate: false });
 
-    seatsEl.style.setProperty("--n", String(players.length));
-    seatsEl.replaceChildren();
+    ensureSeats();
 
     players.forEach((p, i) => {
-      const seat = document.createElement("div");
-      const angle = (360 / players.length) * i - 90;
+      const seat = seatsEl.children[i];
+      const isActing = toAct === i && !handOver;
       seat.className = `pseat${p.hero ? " hero" : ""}${p.folded ? " folded" : ""}${
-        toAct === i && !handOver ? " acting" : ""
+        isActing ? " acting" : ""
       }`;
-      seat.style.setProperty("--a", `${angle}deg`);
+      if (isActing) seat.style.zIndex = "12";
+      else seat.style.zIndex = p.hero ? "8" : String(2 + ((i + 3) % players.length));
 
+      const hand = seat.querySelector(".hand");
       const showCards = p.hero || reveal;
-      const hand = document.createElement("div");
-      hand.className = "hand";
-      if (showCards) {
-        Cards.renderHand(hand, p.hole);
-      } else if (!p.folded) {
-        hand.append(Cards.el(p.hole[0], { faceDown: true }), Cards.el(p.hole[1], { faceDown: true }));
+      const wantKey = `${showCards ? "up" : "down"}:${p.hole.map((c) => c._id).join(",")}:${p.folded}`;
+      if (seat.dataset.handKey !== wantKey) {
+        seat.dataset.handKey = wantKey;
+        if (p.folded && !showCards) {
+          hand.replaceChildren();
+        } else if (showCards) {
+          Cards.renderHand(hand, p.hole, { animate: false });
+        } else {
+          // Stable face-down backs — only rebuild when hole ids change
+          hand.replaceChildren();
+          hand.append(
+            Cards.el(p.hole[0], { faceDown: true }),
+            Cards.el(p.hole[1], { faceDown: true })
+          );
+        }
+      } else if (showCards) {
+        Cards.renderHand(hand, p.hole, { animate: false });
       }
 
-      const info = document.createElement("div");
-      info.className = "pseat-info";
+      const info = seat.querySelector(".pseat-info");
       const dealer = i === dealerIdx ? " · D" : "";
       info.innerHTML = `<strong>${p.name}</strong>${dealer}<br/><span class="mono">${p.stack}</span>${
         p.bet ? ` · bet ${p.bet}` : ""
       }${p.folded ? " · fold" : ""}`;
 
-      seat.append(hand, info);
-      seatsEl.appendChild(seat);
+      const tag = seat.querySelector(".turn-tag");
+      tag.hidden = !isActing;
+      tag.textContent = p.hero ? "Your turn" : "Turn";
     });
 
     setActionButtons();

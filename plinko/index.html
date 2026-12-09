@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Plinko · Mini</title>
+    <title>Plinko · Mini Casinó</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,52 +19,47 @@
       <div class="bank"><strong data-bank>0</strong></div>
     </header>
 
-    <main>
-      <div class="history-row" id="history"></div>
-
-      <div class="plinko-stage">
-        <canvas id="board" width="420" height="484"></canvas>
-      </div>
-      <div class="slot-labels" id="slots"></div>
-
-      <div class="status" id="status">Click the board or Drop</div>
-
-      <div class="bet-bar">
-        <button class="chip" data-bet="10">10</button>
-        <button class="chip" data-bet="25">25</button>
-        <button class="chip" data-bet="50">50</button>
-        <button class="chip" data-bet="100">100</button>
-        <div class="bet-display">Bet <strong id="bet-amount">25</strong></div>
+    <main class="game-shell plinko-shell">
+      <div class="game-board plinko-board">
+        <div class="history-row" id="history"></div>
+        <div class="plinko-stage">
+          <canvas id="board" width="420" height="484"></canvas>
+        </div>
+        <div class="slot-labels" id="slots"></div>
+        <div class="status" id="status">Click the board or Drop</div>
       </div>
 
-      <div class="option-row">
-        <div>
-          <div class="label">Risk</div>
-          <div class="bet-bar tight">
-            <button class="chip" data-risk="low">Low</button>
-            <button class="chip active" data-risk="medium">Med</button>
-            <button class="chip" data-risk="high">High</button>
+      <div class="game-dock">
+        <div id="bet-mount"></div>
+        <div class="option-row">
+          <div>
+            <div class="label">Risk</div>
+            <div class="bet-bar tight">
+              <button class="chip" data-risk="low">Low</button>
+              <button class="chip active" data-risk="medium">Med</button>
+              <button class="chip" data-risk="high">High</button>
+            </div>
+          </div>
+          <div>
+            <div class="label">Rows</div>
+            <div class="bet-bar tight">
+              <button class="chip" data-rows="8">8</button>
+              <button class="chip active" data-rows="12">12</button>
+              <button class="chip" data-rows="14">14</button>
+            </div>
           </div>
         </div>
-        <div>
-          <div class="label">Rows</div>
-          <div class="bet-bar tight">
-            <button class="chip" data-rows="8">8</button>
-            <button class="chip active" data-rows="12">12</button>
-            <button class="chip" data-rows="14">14</button>
-          </div>
+        <div class="actions">
+          <button class="btn primary" id="drop">Drop 1</button>
+          <button class="btn" id="drop3">Drop 3</button>
         </div>
+        <p class="hint">Click the board to drop</p>
       </div>
-
-      <div class="actions">
-        <button class="btn primary" id="drop">Drop 1</button>
-        <button class="btn" id="drop3">Drop 3</button>
-      </div>
-      <p class="hint">Click the board to drop · risk/rows lock while balls fall</p>
     </main>
 
     <script src="../shared/js/icons.js"></script>
     <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/bets.js"></script>
     <script src="../shared/js/audio.js"></script>
     <script src="game.js"></script>
   </body>

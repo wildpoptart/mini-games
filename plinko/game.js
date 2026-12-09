@@ -40,18 +40,12 @@
   const PEG_R = 3.5;
   const BALL_R = 6.5;
 
-  function setBet(n) {
-    bet = n;
-    document.getElementById("bet-amount").textContent = String(n);
-    document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
-  }
-
-  document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => setBet(Number(btn.dataset.bet)));
+  const betUI = BetUI.mount(document.getElementById("bet-mount"), {
+    initial: 25,
+    onChange: (n) => {
+      bet = n;
+    },
   });
-  setBet(25);
 
   document.querySelectorAll(".chip[data-risk]").forEach((btn) => {
     btn.addEventListener("click", () => {

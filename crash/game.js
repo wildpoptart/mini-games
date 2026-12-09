@@ -19,21 +19,12 @@
   const autoInput = $("auto");
   const autoToggle = $("auto-toggle");
 
-  function setBet(n) {
-    bet = n;
-    $("bet-amount").textContent = String(n);
-    document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
-  }
-
-  document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (running) return;
-      setBet(Number(btn.dataset.bet));
-    });
+  const betUI = BetUI.mount($("bet-mount"), {
+    initial: 25,
+    onChange: (n) => {
+      bet = n;
+    },
   });
-  setBet(25);
 
   autoToggle.addEventListener("click", () => {
     autoOn = !autoOn;
@@ -148,9 +139,7 @@
     }
     $("start").disabled = false;
     $("cashout").disabled = true;
-    document.querySelectorAll(".chip[data-bet]").forEach((b) => {
-      b.disabled = false;
-    });
+    betUI.setDisabled(false);
     autoInput.disabled = false;
   }
 
@@ -173,9 +162,7 @@
     setStatus(autoOn ? `Auto out at ${autoTarget()?.toFixed(2) || "—"}×` : "Cash out before it crashes.");
     $("start").disabled = true;
     $("cashout").disabled = false;
-    document.querySelectorAll(".chip[data-bet]").forEach((b) => {
-      b.disabled = true;
-    });
+    betUI.setDisabled(true);
     autoInput.disabled = true;
     startTime = performance.now();
     raf = requestAnimationFrame(tick);
@@ -199,9 +186,7 @@
     drawGraph();
     $("start").disabled = false;
     $("cashout").disabled = true;
-    document.querySelectorAll(".chip[data-bet]").forEach((b) => {
-      b.disabled = false;
-    });
+    betUI.setDisabled(false);
     autoInput.disabled = false;
   }
 

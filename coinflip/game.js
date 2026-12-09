@@ -9,13 +9,12 @@
   const coin = $("coin");
   const label = $("coin-label");
 
-  function setBet(n) {
-    bet = n;
-    $("bet-amount").textContent = String(n);
-    document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
-  }
+  const betUI = BetUI.mount($("bet-mount"), {
+    initial: 25,
+    onChange: (n) => {
+      bet = n;
+    },
+  });
 
   function setSide(s) {
     side = s;
@@ -24,19 +23,12 @@
     });
   }
 
-  document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (busy) return;
-      setBet(Number(btn.dataset.bet));
-    });
-  });
   document.querySelectorAll(".chip[data-side]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (busy) return;
       setSide(btn.dataset.side);
     });
   });
-  setBet(25);
   setSide("heads");
 
   function setStatus(text, kind = "") {
@@ -68,7 +60,8 @@
     Bankroll.bet(bet);
     busy = true;
     $("flip").disabled = true;
-    document.querySelectorAll(".chip").forEach((b) => {
+    betUI.setDisabled(true);
+    document.querySelectorAll(".chip[data-side]").forEach((b) => {
       b.disabled = true;
     });
     setStatus("Flipping…");
@@ -97,7 +90,8 @@
 
       busy = false;
       $("flip").disabled = false;
-      document.querySelectorAll(".chip").forEach((b) => {
+      betUI.setDisabled(false);
+      document.querySelectorAll(".chip[data-side]").forEach((b) => {
         b.disabled = false;
       });
       coin.classList.remove("spinning");

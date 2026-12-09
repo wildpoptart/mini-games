@@ -1,4 +1,4 @@
-# Mini Casino
+# Mini Casinó
 
 Nine tiny casino games in vanilla HTML, CSS, and JS. Shared chip bankroll and local profile (name, wins, losses, peak money, loans) in `localStorage`.
 
