@@ -20,13 +20,21 @@
     </header>
 
     <main>
+      <section class="goal-card" aria-label="How to play">
+        <div class="label">Goal</div>
+        <p>
+          <strong>Hold</strong> to grow the multiplier. <strong>Release</strong> to cash out that
+          payout. If you hold too long it <strong>pops</strong> and you lose the bet.
+        </p>
+      </section>
+
       <div class="history-row" id="history"></div>
       <div class="stage-frame">
         <div class="crash-multiplier" id="mult" style="position: static; font-size: 3rem">1.00×</div>
         <div class="rush-meter" id="meter"><span id="fill"></span></div>
-        <div class="crash-sub" id="sub" style="position: static; margin-top: 16px"></div>
+        <div class="crash-sub" id="sub" style="position: static; margin-top: 16px">Payout preview</div>
       </div>
-      <div class="status" id="status">Hold to climb. Release to cash out.</div>
+      <div class="status" id="status">Press and hold the button to start</div>
 
       <div class="bet-bar">
         <button class="chip" data-bet="10">10</button>
@@ -37,9 +45,9 @@
       </div>
 
       <div class="actions">
-        <button class="btn primary rush-hold" id="hold">Hold</button>
+        <button class="btn primary rush-hold" id="hold">Hold to climb</button>
       </div>
-      <p class="hint">Press and hold · release to bank · don’t let it pop</p>
+      <p class="hint">Longer hold = bigger multiplier · higher chance it pops</p>
     </main>
 
     <script src="../shared/js/icons.js"></script>

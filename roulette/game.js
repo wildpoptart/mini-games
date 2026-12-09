@@ -6,7 +6,6 @@
   const RED = new Set([
     1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
   ]);
-
   const OUTSIDE = [
     { id: "red", label: "Red", payout: 2 },
     { id: "black", label: "Black", payout: 2 },
@@ -26,34 +25,90 @@
     { id: "c3", label: "Col 3 · 2:1", payout: 3 },
   ];
 
-  let chip = 25;
-  let bets = {}; // pick -> amount
+  let bets = {};
   let lastBets = {};
   let undoStack = [];
   let spinning = false;
-  let rotation = 0;
+  let rotation = 0; // degrees
   let history = JSON.parse(sessionStorage.getItem("roulette-history") || "[]");
-
   const $ = (id) => document.getElementById(id);
-  const wheel = $("wheel");
+  const canvas = $("wheel");
+  const ctx = canvas.getContext("2d");
   const status = $("status");
   const result = $("result");
+  const lockEl = $("lock-bets");
 
-  function setChip(n) {
-    chip = n;
-    $("chip-amount").textContent = String(n);
-    document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-      btn.classList.toggle("active", Number(btn.dataset.bet) === n);
-    });
+  const betUI = BetUI.mount($("bet-mount"), {
+    initial: 25,
+    presets: [5, 10, 25, 50, 100],
+  });
+
+  const N = WHEEL.length;
+  const SEG = 360 / N;
+
+  function colorFor(n) {
+    if (n === 0) return "#6aaa64";
+    return RED.has(n) ? "#c94c4c" : "#1a1a1b";
   }
 
-  document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (spinning) return;
-      setChip(Number(btn.dataset.bet));
-    });
-  });
-  setChip(25);
+  function drawWheel(angleDeg) {
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size / 2 - 4;
+    const segRad = (SEG * Math.PI) / 180;
+    ctx.clearRect(0, 0, size, size);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Positive angleDeg spins the wheel clockwise.
+    ctx.rotate((angleDeg * Math.PI) / 180);
+
+    for (let i = 0; i < N; i++) {
+      // Slices start at top (-π/2) and go clockwise.
+      const start = -Math.PI / 2 + i * segRad;
+      const end = start + segRad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, start, end);
+      ctx.closePath();
+      ctx.fillStyle = colorFor(WHEEL[i]);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.save();
+      const mid = start + segRad / 2;
+      ctx.rotate(mid);
+      ctx.fillStyle = "#fff";
+      ctx.font = "600 11px 'IBM Plex Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(WHEEL[i]), r * 0.72, 0);
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.strokeStyle = "#d3d6da";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.08, 0, Math.PI * 2);
+    ctx.fillStyle = "#1a1a1b";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+    ctx.strokeStyle = "#1a1a1b";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+  }
 
   function tableTotal() {
     return Object.values(bets).reduce((a, b) => a + b, 0);
@@ -68,8 +123,7 @@
     row.replaceChildren();
     history.slice(0, 14).forEach((n) => {
       const pill = document.createElement("span");
-      const color = n === 0 ? "high" : RED.has(n) ? "low" : "";
-      pill.className = `pill ${color}`;
+      pill.className = `pill ${n === 0 ? "high" : RED.has(n) ? "low" : ""}`;
       pill.textContent = String(n);
       if (n !== 0 && RED.has(n)) pill.style.color = "var(--red)";
       if (n !== 0 && !RED.has(n)) pill.classList.remove("low");
@@ -90,23 +144,26 @@
           btn.appendChild(badge);
         }
         badge.textContent = String(amt);
-      } else if (badge) {
-        badge.remove();
-      }
+      } else if (badge) badge.remove();
     });
     paintTableTotal();
   }
 
+  function chip() {
+    return betUI.get();
+  }
+
   function addBet(pick) {
     if (spinning) return;
-    if (!Bankroll.canBet(chip)) {
+    const c = chip();
+    if (!Bankroll.canBet(c)) {
       status.textContent = "Not enough chips.";
       status.className = "status lose";
       return;
     }
-    Bankroll.bet(chip);
-    undoStack.push({ pick, amount: chip });
-    bets[pick] = (bets[pick] || 0) + chip;
+    Bankroll.bet(c);
+    undoStack.push({ pick, amount: c });
+    bets[pick] = (bets[pick] || 0) + c;
     status.textContent = "Ready to spin";
     status.className = "status";
     paintBets();
@@ -114,8 +171,7 @@
 
   function payoutFor(pick) {
     if (pick.startsWith("n")) return 36;
-    const all = [...OUTSIDE, ...DOZENS, ...COLUMNS];
-    return all.find((o) => o.id === pick)?.payout || 2;
+    return [...OUTSIDE, ...DOZENS, ...COLUMNS].find((o) => o.id === pick)?.payout || 2;
   }
 
   function hits(num, pick) {
@@ -136,7 +192,6 @@
     return false;
   }
 
-  // Build number grid in roulette order: rows of 3, bottom to... standard is 1-3 top? Use 3 columns ascending
   const numbersEl = $("numbers");
   for (let row = 0; row < 12; row++) {
     for (let col = 0; col < 3; col++) {
@@ -151,47 +206,26 @@
       numbersEl.appendChild(btn);
     }
   }
-
   document.querySelector(".bet-cell.zero").addEventListener("click", () => addBet("n0"));
 
-  const columnsEl = $("columns");
-  COLUMNS.forEach((c) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "bet-cell";
-    btn.dataset.pick = c.id;
-    btn.textContent = c.label;
-    btn.addEventListener("click", () => addBet(c.id));
-    columnsEl.appendChild(btn);
-  });
-
-  const outsideEl = $("outside");
-  OUTSIDE.forEach((o) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "bet-cell";
-    btn.dataset.pick = o.id;
-    btn.textContent = o.label;
-    btn.addEventListener("click", () => addBet(o.id));
-    outsideEl.appendChild(btn);
-  });
-
-  const dozensEl = $("dozens");
-  DOZENS.forEach((d) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "bet-cell";
-    btn.dataset.pick = d.id;
-    btn.textContent = d.label;
-    btn.addEventListener("click", () => addBet(d.id));
-    dozensEl.appendChild(btn);
-  });
+  function fillGroup(el, list) {
+    list.forEach((o) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bet-cell";
+      btn.dataset.pick = o.id;
+      btn.textContent = o.label;
+      btn.addEventListener("click", () => addBet(o.id));
+      el.appendChild(btn);
+    });
+  }
+  fillGroup($("columns"), COLUMNS);
+  fillGroup($("outside"), OUTSIDE);
+  fillGroup($("dozens"), DOZENS);
 
   function clearBets(refund) {
     if (spinning) return;
-    if (refund) {
-      Bankroll.payout(tableTotal());
-    }
+    if (refund) Bankroll.payout(tableTotal());
     bets = {};
     undoStack = [];
     paintBets();
@@ -230,6 +264,10 @@
     status.className = "status";
   }
 
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
   function spin() {
     if (spinning) return;
     if (!tableTotal()) {
@@ -239,55 +277,113 @@
     }
 
     spinning = true;
+    betUI.setDisabled(true);
     $("spin").disabled = true;
     status.textContent = "Spinning…";
     status.className = "status";
     lastBets = { ...bets };
+    Sfx.unlock();
 
-    const index = Math.floor(Math.random() * WHEEL.length);
+    const index = Math.floor(Math.random() * N);
     const landed = WHEEL[index];
-    const segment = 360 / WHEEL.length;
-    rotation = 360 * 6 + (360 - index * segment) + (Math.random() * segment * 0.4 - segment * 0.2);
-    wheel.style.transform = `rotate(${rotation}deg)`;
+    // Wheel spins clockwise. Slice centers sit at index*SEG + SEG/2 from top.
+    // After rotation R, top shows slice whose center moved to top:
+    // (index*SEG + SEG/2 + R) % 360 === 0  =>  R ≡ -(index*SEG + SEG/2)
+    const targetMod = (360 - (index * SEG + SEG / 2)) % 360;
+    const extra = 360 * 5;
+    const start = rotation;
+    const startMod = ((start % 360) + 360) % 360;
+    let delta = (targetMod - startMod + 360) % 360;
+    if (delta < 20) delta += 360;
+    delta += extra;
+    const end = start + delta;
+    const duration = 4200;
+    const t0 = performance.now();
+    let lastSeg = Math.floor(startMod / SEG);
 
-    window.setTimeout(() => {
-      result.textContent = String(landed);
-      result.style.color =
-        landed === 0 ? "var(--win)" : RED.has(landed) ? "var(--red)" : "var(--ink)";
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / duration);
+      rotation = start + delta * easeOutCubic(t);
+      drawWheel(rotation);
 
-      history.unshift(landed);
-      history = history.slice(0, 14);
-      sessionStorage.setItem("roulette-history", JSON.stringify(history));
-      paintHistory();
-
-      let won = 0;
-      Object.entries(bets).forEach(([pick, amount]) => {
-        if (hits(landed, pick)) won += amount * payoutFor(pick);
-      });
-
-      if (won > 0) {
-        Bankroll.payout(won);
-        Bankroll.outcome("win");
-        status.textContent = `Win +${won}`;
-        status.className = "status win";
-      } else {
-        Bankroll.outcome("lose");
-        status.textContent = "No win.";
-        status.className = "status lose";
+      const mod = ((rotation % 360) + 360) % 360;
+      const seg = Math.floor(mod / SEG) % N;
+      if (seg !== lastSeg) {
+        lastSeg = seg;
+        const strength = 0.35 + (1 - t) * 0.9;
+        Sfx.tick(strength);
       }
 
+      if (t < 1) {
+        requestAnimationFrame(frame);
+        return;
+      }
+
+      rotation = end;
+      drawWheel(rotation);
+      finishSpin(landed);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finishSpin(landed) {
+    result.textContent = String(landed);
+    result.style.color =
+      landed === 0 ? "var(--win)" : RED.has(landed) ? "var(--red)" : "var(--ink)";
+
+    history.unshift(landed);
+    history = history.slice(0, 14);
+    sessionStorage.setItem("roulette-history", JSON.stringify(history));
+    paintHistory();
+
+    let won = 0;
+    Object.entries(bets).forEach(([pick, amount]) => {
+      if (hits(landed, pick)) won += amount * payoutFor(pick);
+    });
+
+    if (won > 0) {
+      Bankroll.payout(won);
+      Bankroll.outcome("win");
+      status.textContent = `Win +${won}`;
+      status.className = "status win";
+    } else {
+      Bankroll.outcome("lose");
+      status.textContent = "No win.";
+      status.className = "status lose";
+    }
+
+    const locked = lockEl.checked;
+    if (locked) {
+      // Bets stay on the layout; charge them again for the next spin if affordable
+      const total = tableTotal();
+      undoStack = [];
+      if (Bankroll.canBet(total)) {
+        Bankroll.bet(total);
+        status.textContent =
+          (won > 0 ? `Win +${won}. ` : "No win. ") + "Bets locked for next spin.";
+        status.className = won > 0 ? "status win" : "status";
+      } else {
+        bets = {};
+        status.textContent = "Not enough chips to keep locked bets.";
+        status.className = "status lose";
+      }
+    } else {
       bets = {};
       undoStack = [];
-      paintBets();
-      spinning = false;
-      $("spin").disabled = false;
-    }, 4100);
+    }
+
+    paintBets();
+    spinning = false;
+    betUI.setDisabled(false);
+    $("spin").disabled = false;
   }
 
   $("spin").addEventListener("click", spin);
   $("clear").addEventListener("click", () => clearBets(true));
   $("undo").addEventListener("click", undo);
   $("rebet").addEventListener("click", rebet);
+
+  drawWheel(0);
   paintHistory();
   paintBets();
 })();

@@ -5,10 +5,10 @@ Nine tiny casino games in vanilla HTML, CSS, and JS. Shared chip bankroll and lo
 ## Games
 
 - **Blackjack** — hit, stand, double, split, insurance
-- **Poker** — Jacks or Better with 1–5 coin paytable
-- **Roulette** — European multi-bet table, dozens/columns, rebet
+- **Poker** — Texas Hold’em rooms (2/4/6/8) vs bots
+- **Roulette** — numbered wheel, custom/¼/½/all-in chips, lock bets, tick SFX
 - **Crash** — cash out with optional auto target
-- **Plinko** — risk levels, row counts, multi-drop
+- **Plinko** — risk/rows, click-to-drop, peg SFX
 - **Coin Flip** — heads or tails
 - **Over / Under** — two dice vs seven
 - **War** — high card, go to war on ties

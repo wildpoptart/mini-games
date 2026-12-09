@@ -25,12 +25,13 @@
   let pegs = [];
   let raf = 0;
   let history = JSON.parse(sessionStorage.getItem("plinko-history") || "[]");
-  let busy = false;
+  let dropLockUntil = 0;
 
   const canvas = document.getElementById("board");
   const ctx = canvas.getContext("2d");
   const status = document.getElementById("status");
   const slotsEl = document.getElementById("slots");
+  const stage = canvas.parentElement;
 
   const W = canvas.width;
   const H = canvas.height;
@@ -48,16 +49,13 @@
   }
 
   document.querySelectorAll(".chip[data-bet]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      if (busy) return;
-      setBet(Number(btn.dataset.bet));
-    });
+    btn.addEventListener("click", () => setBet(Number(btn.dataset.bet)));
   });
   setBet(25);
 
   document.querySelectorAll(".chip[data-risk]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (busy) return;
+      if (balls.some((b) => !b.done)) return;
       risk = btn.dataset.risk;
       document.querySelectorAll(".chip[data-risk]").forEach((b) => {
         b.classList.toggle("active", b.dataset.risk === risk);
@@ -68,7 +66,7 @@
 
   document.querySelectorAll(".chip[data-rows]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (busy) return;
+      if (balls.some((b) => !b.done)) return;
       rows = Number(btn.dataset.rows);
       document.querySelectorAll(".chip[data-rows]").forEach((b) => {
         b.classList.toggle("active", Number(b.dataset.rows) === rows);
@@ -105,7 +103,7 @@
       const span = W * (0.62 + Math.min(row, rows) * 0.012);
       const startX = (W - span) / 2;
       for (let i = 0; i < count; i++) {
-        const x = startX + (i / (count - 1)) * span;
+        const x = startX + (i / Math.max(count - 1, 1)) * span;
         pegs.push({ x, y });
       }
     }
@@ -120,7 +118,11 @@
 
   function setStatus(text, kind = "") {
     status.textContent = text;
-    status.className = `status ${kind}`;
+    status.className = "status";
+    if (text) {
+      void status.offsetWidth;
+      status.className = `status ${kind} status-pop`.trim();
+    }
   }
 
   function paintHistory() {
@@ -138,6 +140,14 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#f6f7f8";
     ctx.fillRect(0, 0, W, H);
+
+    // drop cue
+    ctx.fillStyle = "#d3d6da";
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 4);
+    ctx.lineTo(W / 2 - 6, 14);
+    ctx.lineTo(W / 2 + 6, 14);
+    ctx.fill();
 
     ctx.fillStyle = "#1a1a1b";
     for (const p of pegs) {
@@ -171,43 +181,48 @@
 
   function spawnBall(paid) {
     balls.push({
-      x: W / 2 + (Math.random() - 0.5) * 10,
+      x: W / 2 + (Math.random() - 0.5) * 12,
       y: 16,
-      vx: (Math.random() - 0.5) * 0.7,
-      vy: 0,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: 0.2,
       bet: paid,
       done: false,
+      lastPeg: -1,
+      pegCool: 0,
     });
   }
 
   function drop(count) {
-    if (busy) return;
+    const now = performance.now();
+    if (now < dropLockUntil) return;
+    dropLockUntil = now + 120;
+
     const total = bet * count;
     if (!Bankroll.canBet(total)) {
       setStatus("Not enough chips.", "lose");
       return;
     }
+    Sfx.unlock();
     Bankroll.bet(total);
-    busy = true;
-    setControls(true);
-    setStatus(count > 1 ? `Dropping ${count}…` : "…");
+    setStatus(count > 1 ? `Dropped ×${count}` : "Ball away");
     for (let i = 0; i < count; i++) {
-      window.setTimeout(() => spawnBall(bet), i * 180);
+      window.setTimeout(() => spawnBall(bet), i * 160);
     }
+    syncOptionLocks();
     if (!raf) raf = requestAnimationFrame(step);
   }
 
-  function setControls(locked) {
-    document.getElementById("drop").disabled = locked;
-    document.getElementById("drop3").disabled = locked;
-    document.querySelectorAll(".chip").forEach((b) => {
-      b.disabled = locked;
+  function syncOptionLocks() {
+    const active = balls.some((b) => !b.done);
+    document.querySelectorAll(".chip[data-risk], .chip[data-rows]").forEach((b) => {
+      b.disabled = active;
     });
   }
 
   function step() {
     const wallL = W * 0.08 + BALL_R;
     const wallR = W * 0.92 - BALL_R;
+    const now = performance.now();
 
     for (const ball of balls) {
       if (ball.done) continue;
@@ -224,7 +239,7 @@
         ball.vx = -Math.abs(ball.vx) * 0.7;
       }
 
-      for (const p of pegs) {
+      pegs.forEach((p, pi) => {
         const dx = ball.x - p.x;
         const dy = ball.y - p.y;
         const dist = Math.hypot(dx, dy);
@@ -241,8 +256,13 @@
           if (Math.abs(ball.vx) < 0.35) {
             ball.vx += Math.random() < 0.5 ? -0.55 : 0.55;
           }
+          if (ball.lastPeg !== pi || now > ball.pegCool) {
+            ball.lastPeg = pi;
+            ball.pegCool = now + 80;
+            Sfx.plinkoPeg();
+          }
         }
-      }
+      });
 
       const speed = Math.hypot(ball.vx, ball.vy);
       if (speed > 9) {
@@ -253,16 +273,15 @@
       if (ball.y >= BOTTOM - BALL_R) finishBall(ball);
     }
 
-    // prune finished after short linger
-    balls = balls.filter((b) => !b.done || performance.now() - b.finishedAt < 400);
+    balls = balls.filter((b) => !b.done || now - b.finishedAt < 350);
     draw();
+    syncOptionLocks();
 
-    if (balls.some((b) => !b.done) || balls.length) {
+    if (balls.length) {
       raf = requestAnimationFrame(step);
     } else {
       raf = 0;
-      busy = false;
-      setControls(false);
+      syncOptionLocks();
     }
   }
 
@@ -286,6 +305,7 @@
     history = history.slice(0, 12);
     sessionStorage.setItem("plinko-history", JSON.stringify(history));
     paintHistory();
+    Sfx.plinkoLand(mult >= 2);
 
     if (win > ball.bet) {
       Bankroll.outcome("win");
@@ -300,6 +320,11 @@
 
   document.getElementById("drop").addEventListener("click", () => drop(1));
   document.getElementById("drop3").addEventListener("click", () => drop(3));
+  canvas.addEventListener("click", () => drop(1));
+  stage.style.cursor = "pointer";
+  stage.title = "Click board to drop";
+
   rebuild();
   paintHistory();
+  setStatus("Click the board or Drop to play");
 })();

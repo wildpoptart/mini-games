@@ -90,7 +90,7 @@
     sub.textContent = `+${bet}`;
     fill.style.width = "0%";
     meter.classList.remove("hot");
-    setStatus("Release to cash out…");
+    setStatus("Climbing… release to cash out before it pops");
     setControls(true);
     raf = requestAnimationFrame(tick);
   }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Roulette · Mini</title>
+    <title>Roulette · Mini Casino</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -25,23 +25,19 @@
       <div class="roulette-wrap">
         <div class="wheel-stage">
           <div class="wheel-pointer" aria-hidden="true"></div>
-          <div class="wheel" id="wheel"></div>
+          <canvas id="wheel" width="320" height="320" aria-label="Roulette wheel"></canvas>
         </div>
         <div class="roulette-result" id="result">—</div>
         <div class="status" id="status">Place chips on the table</div>
       </div>
 
-      <div class="bet-bar">
-        <button class="chip" data-bet="5">5</button>
-        <button class="chip" data-bet="10">10</button>
-        <button class="chip" data-bet="25">25</button>
-        <button class="chip" data-bet="50">50</button>
-        <button class="chip" data-bet="100">100</button>
-        <div class="bet-display">
-          Chip <strong id="chip-amount">25</strong> ·
-          On table <strong id="table-total">0</strong>
-        </div>
-      </div>
+      <div id="bet-mount"></div>
+      <div class="bet-display">On table <strong id="table-total">0</strong></div>
+
+      <label class="lock-row">
+        <input type="checkbox" id="lock-bets" />
+        <span>Lock bets — keep the same spots after each spin</span>
+      </label>
 
       <div class="roulette-table">
         <button type="button" class="bet-cell zero" data-pick="n0">0</button>
@@ -61,6 +57,8 @@
 
     <script src="../shared/js/icons.js"></script>
     <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/audio.js"></script>
+    <script src="../shared/js/bets.js"></script>
     <script src="game.js"></script>
   </body>
 </html>
