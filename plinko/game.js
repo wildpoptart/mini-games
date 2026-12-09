@@ -77,7 +77,8 @@
     slotsEl.replaceChildren();
     multipliers.forEach((m) => {
       const span = document.createElement("span");
-      span.textContent = `${formatMult(m)}×`;
+      span.textContent = `${formatSlotMult(m)}×`;
+      span.title = `${formatMult(m)}×`;
       if (m >= 5) span.classList.add("hot");
       slotsEl.appendChild(span);
     });
@@ -87,6 +88,14 @@
 
   function formatMult(m) {
     return Number.isInteger(m) ? String(m) : String(m);
+  }
+
+  /** Tighter label for narrow slot columns (keeps full value in title). */
+  function formatSlotMult(m) {
+    if (Number.isInteger(m)) return String(m);
+    const s = String(m);
+    if (s.startsWith("0.")) return s.slice(1); // .25 instead of 0.25
+    return s;
   }
 
   function buildPegs() {
@@ -162,20 +171,31 @@
     });
   }
 
+  function palette() {
+    return typeof Theme !== "undefined"
+      ? Theme.colors()
+      : {
+          bgSubtle: "#f6f7f8",
+          line: "#d3d6da",
+          ink: "#1a1a1b",
+        };
+  }
+
   function draw() {
+    const c = palette();
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#f6f7f8";
+    ctx.fillStyle = c.bgSubtle;
     ctx.fillRect(0, 0, W, H);
 
     // drop cue
-    ctx.fillStyle = "#d3d6da";
+    ctx.fillStyle = c.line;
     ctx.beginPath();
     ctx.moveTo(W / 2, 4);
     ctx.lineTo(W / 2 - 6, 14);
     ctx.lineTo(W / 2 + 6, 14);
     ctx.fill();
 
-    ctx.fillStyle = "#1a1a1b";
+    ctx.fillStyle = c.ink;
     for (const p of pegs) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, PEG_R, 0, Math.PI * 2);
@@ -183,7 +203,7 @@
     }
 
     const { margin, slotW } = slotBounds();
-    ctx.strokeStyle = "#d3d6da";
+    ctx.strokeStyle = c.line;
     ctx.lineWidth = 1.5;
     for (let i = 0; i <= multipliers.length; i++) {
       const x = margin + i * slotW;
@@ -198,7 +218,7 @@
     ctx.stroke();
 
     for (const ball of balls) {
-      ctx.fillStyle = "#1a1a1b";
+      ctx.fillStyle = c.ink;
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
       ctx.fill();
@@ -353,12 +373,12 @@
 
     if (win > ball.bet) {
       Bankroll.outcome("win");
-      setStatus(`${formatMult(mult)}× · +${win}`, "win");
+      setStatus(`${formatMult(mult)}× · +${Bankroll.fmt(win)}`, "win");
     } else if (win === ball.bet) {
       setStatus(`${formatMult(mult)}× · push`, "push");
     } else {
       Bankroll.outcome("lose");
-      setStatus(`${formatMult(mult)}× · +${win}`, "lose");
+      setStatus(`${formatMult(mult)}× · +${Bankroll.fmt(win)}`, "lose");
     }
   }
 
@@ -371,4 +391,5 @@
   rebuild();
   paintHistory();
   setStatus("Click the board or Drop to play");
+  document.addEventListener("themechange", draw);
 })();

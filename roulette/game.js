@@ -46,12 +46,26 @@
   const N = WHEEL.length;
   const SEG = 360 / N;
 
-  function colorFor(n) {
-    if (n === 0) return "#6aaa64";
-    return RED.has(n) ? "#c94c4c" : "#1a1a1b";
+  function palette() {
+    return typeof Theme !== "undefined"
+      ? Theme.colors()
+      : {
+          ink: "#1a1a1b",
+          onInk: "#ffffff",
+          line: "#d3d6da",
+          bg: "#ffffff",
+          win: "#6aaa64",
+          red: "#c94c4c",
+        };
+  }
+
+  function colorFor(n, c) {
+    if (n === 0) return c.win;
+    return RED.has(n) ? c.red : c.ink;
   }
 
   function drawWheel(angleDeg) {
+    const c = palette();
     const size = canvas.width;
     const cx = size / 2;
     const cy = size / 2;
@@ -72,7 +86,7 @@
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, r, start, end);
       ctx.closePath();
-      ctx.fillStyle = colorFor(WHEEL[i]);
+      ctx.fillStyle = colorFor(WHEEL[i], c);
       ctx.fill();
       ctx.strokeStyle = "rgba(255,255,255,0.25)";
       ctx.lineWidth = 1;
@@ -81,7 +95,7 @@
       ctx.save();
       const mid = start + segRad / 2;
       ctx.rotate(mid);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = c.onInk;
       ctx.font = "600 11px 'IBM Plex Mono', monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -91,21 +105,21 @@
 
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = c.bg;
     ctx.fill();
-    ctx.strokeStyle = "#d3d6da";
+    ctx.strokeStyle = c.line;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.08, 0, Math.PI * 2);
-    ctx.fillStyle = "#1a1a1b";
+    ctx.fillStyle = c.ink;
     ctx.fill();
     ctx.restore();
 
     ctx.beginPath();
     ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
-    ctx.strokeStyle = "#1a1a1b";
+    ctx.strokeStyle = c.ink;
     ctx.lineWidth = 6;
     ctx.stroke();
   }
@@ -115,7 +129,8 @@
   }
 
   function paintTableTotal() {
-    $("table-total").textContent = String(tableTotal());
+    $("table-total").textContent = Bankroll.fmt(tableTotal());
+    $("table-total").title = Bankroll.fmtFull(tableTotal());
   }
 
   function paintHistory() {
@@ -143,7 +158,8 @@
           badge.className = "chip-badge";
           btn.appendChild(badge);
         }
-        badge.textContent = String(amt);
+        badge.textContent = Bankroll.fmt(amt);
+        badge.title = Bankroll.fmtFull(amt);
       } else if (badge) badge.remove();
     });
     paintTableTotal();
@@ -344,7 +360,7 @@
     if (won > 0) {
       Bankroll.payout(won);
       Bankroll.outcome("win");
-      status.textContent = `Win +${won}`;
+      status.textContent = `Win +${Bankroll.fmt(won)}`;
       status.className = "status win";
     } else {
       Bankroll.outcome("lose");
@@ -360,7 +376,7 @@
       if (Bankroll.canBet(total)) {
         Bankroll.bet(total);
         status.textContent =
-          (won > 0 ? `Win +${won}. ` : "No win. ") + "Bets locked for next spin.";
+          (won > 0 ? `Win +${Bankroll.fmt(won)}. ` : "No win. ") + "Bets locked for next spin.";
         status.className = won > 0 ? "status win" : "status";
       } else {
         bets = {};
@@ -386,4 +402,5 @@
   drawWheel(0);
   paintHistory();
   paintBets();
+  document.addEventListener("themechange", () => drawWheel(rotation || 0));
 })();

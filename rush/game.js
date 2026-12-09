@@ -76,7 +76,7 @@
     multEl.className = "crash-multiplier";
     multEl.style.position = "static";
     multEl.style.fontSize = "3rem";
-    sub.textContent = `+${bet}`;
+    sub.textContent = `+${Bankroll.fmt(bet)}`;
     fill.style.width = "0%";
     meter.classList.remove("hot");
     setStatus("Climbing… release to cash out before it pops");
@@ -91,7 +91,7 @@
     if (mult < 1) mult = 1;
 
     multEl.textContent = `${mult.toFixed(2)}×`;
-    sub.textContent = `+${Math.floor(bet * mult)}`;
+    sub.textContent = `+${Bankroll.fmt(Math.floor(bet * mult))}`;
     const pct = Math.min(100, ((mult - 1) / Math.max(popAt - 1, 0.01)) * 100);
     fill.style.width = `${pct}%`;
     meter.classList.toggle("hot", pct > 75);
@@ -130,8 +130,8 @@
     Bankroll.payout(win);
     Bankroll.outcome("win");
     multEl.classList.add("cashed");
-    sub.textContent = `+${win}`;
-    setStatus(`Cashed ${mult.toFixed(2)}× · +${win}`, "win");
+    sub.textContent = `+${Bankroll.fmt(win)}`;
+    setStatus(`Cashed ${mult.toFixed(2)}× · +${Bankroll.fmt(win)}`, "win");
     history.unshift(mult);
     history = history.slice(0, 12);
     sessionStorage.setItem("rush-history", JSON.stringify(history));

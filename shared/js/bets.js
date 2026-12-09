@@ -44,7 +44,8 @@ const BetUI = (() => {
       const bank = getBank();
       amount = Math.max(1, Math.floor(Number(n) || 1));
       if (bank > 0) amount = Math.min(amount, bank);
-      valEl.textContent = amount.toLocaleString();
+      valEl.textContent = Bankroll.fmt(amount);
+      valEl.title = Bankroll.fmtFull(amount);
       if (syncInput) input.value = String(amount);
       root.querySelectorAll(".chip[data-bet]").forEach((btn) => {
         btn.classList.toggle("active", Number(btn.dataset.bet) === amount);

@@ -73,14 +73,25 @@
       dLine +
       ` L${coords[coords.length - 1][0].toFixed(1)},280 L${coords[0][0].toFixed(1)},280 Z`;
 
+    const c =
+      typeof Theme !== "undefined"
+        ? Theme.colors()
+        : { ink: "#1a1a1b", win: "#6aaa64", danger: "#c94c4c" };
+    const rgba = (hex, a) => {
+      const h = String(hex || "").replace("#", "");
+      const full = h.length === 3 ? h.split("").map((ch) => ch + ch).join("") : h;
+      const n = Number.parseInt(full, 16);
+      if (!Number.isFinite(n)) return `rgba(0,0,0,${a})`;
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    };
     area.setAttribute("d", dArea);
     area.setAttribute(
       "fill",
-      cashed ? "rgba(106,170,100,0.12)" : running ? "rgba(26,26,27,0.06)" : "rgba(201,76,76,0.1)"
+      cashed ? rgba(c.win, 0.14) : running ? rgba(c.ink, 0.08) : rgba(c.danger, 0.12)
     );
     line.setAttribute("d", dLine);
     line.setAttribute("fill", "none");
-    line.setAttribute("stroke", cashed ? "#6aaa64" : running ? "#1a1a1b" : "#c94c4c");
+    line.setAttribute("stroke", cashed ? c.win : running ? c.ink : c.danger);
     line.setAttribute("stroke-width", "3");
     line.setAttribute("stroke-linecap", "round");
     line.setAttribute("stroke-linejoin", "round");
@@ -101,7 +112,7 @@
 
     multEl.textContent = `${mult.toFixed(2)}×`;
     if (!cashed) {
-      subEl.textContent = `+${Math.floor(bet * mult)}`;
+      subEl.textContent = `+${Bankroll.fmt(Math.floor(bet * mult))}`;
     }
     points.push({ m: Math.min(mult, crashAt) });
     if (points.length > 160) points.shift();
@@ -158,7 +169,7 @@
     points.push({ m: 1 });
     multEl.textContent = "1.00×";
     multEl.className = "crash-multiplier";
-    subEl.textContent = `+${bet}`;
+    subEl.textContent = `+${Bankroll.fmt(bet)}`;
     setStatus(autoOn ? `Auto out at ${autoTarget()?.toFixed(2) || "—"}×` : "Cash out before it crashes.");
     $("start").disabled = true;
     $("cashout").disabled = false;
@@ -177,8 +188,8 @@
     Bankroll.payout(win);
     Bankroll.outcome("win");
     multEl.className = "crash-multiplier cashed";
-    subEl.textContent = `+${win}`;
-    setStatus(`Cashed out ${mult.toFixed(2)}× · +${win}`, "win");
+    subEl.textContent = `+${Bankroll.fmt(win)}`;
+    setStatus(`Cashed out ${mult.toFixed(2)}× · +${Bankroll.fmt(win)}`, "win");
     history.unshift(mult);
     history = history.slice(0, 14);
     sessionStorage.setItem("crash-history", JSON.stringify(history));
@@ -201,4 +212,5 @@
     }
   });
   paintHistory();
+  document.addEventListener("themechange", drawGraph);
 })();

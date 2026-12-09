@@ -82,7 +82,7 @@
         const win = Math.floor(bet * 1.95);
         Bankroll.payout(win);
         Bankroll.outcome("win");
-        setStatus(`${result === "heads" ? "Heads" : "Tails"} · +${win}`, "win");
+        setStatus(`${result === "heads" ? "Heads" : "Tails"} · +${Bankroll.fmt(win)}`, "win");
       } else {
         Bankroll.outcome("lose");
         setStatus(`${result === "heads" ? "Heads" : "Tails"} · no win`, "lose");

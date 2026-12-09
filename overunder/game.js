@@ -123,7 +123,7 @@
           const win = bet * PAYS[pick];
           Bankroll.payout(win);
           Bankroll.outcome("win");
-          setStatus(`Total ${total} · +${win}`, "win");
+          setStatus(`Total ${total} · +${Bankroll.fmt(win)}`, "win");
         } else {
           Bankroll.outcome("lose");
           setStatus(`Total ${total} · no win`, "lose");

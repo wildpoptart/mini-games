@@ -265,12 +265,15 @@
     $("fold").disabled = !myTurn;
     $("checkcall").disabled = !myTurn;
     $("raise").disabled = !myTurn || !hero || hero.stack <= toCall;
-    $("checkcall").textContent = toCall === 0 ? "Check" : `Call ${toCall}`;
-    $("raise").textContent = `Raise ${Math.min(hero?.stack || 0, Math.max(minRaise, currentBet || BB))}`;
+    $("checkcall").textContent =
+      toCall === 0 ? "Check" : `Call ${Bankroll.fmt(toCall)}`;
+    $("raise").textContent = `Raise ${Bankroll.fmt(
+      Math.min(hero?.stack || 0, Math.max(minRaise, currentBet || BB))
+    )}`;
     $("actions").classList.toggle("your-turn", myTurn);
     $("action-hint").textContent = myTurn
       ? toCall
-        ? `Your turn · call ${toCall} or raise · pot ${pot}`
+        ? `Your turn · call ${Bankroll.fmt(toCall)} or raise · pot ${Bankroll.fmt(pot)}`
         : "Your turn · check or raise"
       : handOver
         ? "Hand over"
@@ -502,7 +505,8 @@
   }
 
   function paint(reveal = handOver || street === "showdown") {
-    $("pot").textContent = String(pot);
+    $("pot").textContent = Bankroll.fmt(pot);
+    $("pot").title = Bankroll.fmtFull(pot);
     Cards.renderHand(boardEl, board, { animate: false });
 
     ensureSeats();
@@ -539,8 +543,8 @@
 
       const info = seat.querySelector(".pseat-info");
       const dealer = i === dealerIdx ? " · D" : "";
-      info.innerHTML = `<strong>${p.name}</strong>${dealer}<br/><span class="mono">${p.stack}</span>${
-        p.bet ? ` · bet ${p.bet}` : ""
+      info.innerHTML = `<strong>${p.name}</strong>${dealer}<br/><span class="mono" title="${Bankroll.fmtFull(p.stack)}">${Bankroll.fmt(p.stack)}</span>${
+        p.bet ? ` · bet ${Bankroll.fmt(p.bet)}` : ""
       }${p.folded ? " · fold" : ""}`;
 
       const tag = seat.querySelector(".turn-tag");

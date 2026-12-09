@@ -10,13 +10,29 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="shared/css/main.css" />
+    <script>
+      try {
+        if (localStorage.getItem("mini-games-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="shared/css/main.css?v=6" />
   </head>
   <body class="hub">
     <header class="site-header">
       <span></span>
       <div class="title">Mini Casinó</div>
-      <div class="bank"><strong data-bank>1,000</strong> chips</div>
+      <div class="header-end">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.2 13.4A7.6 7.6 0 0 1 10.6 4.8 7.8 7.8 0 1 0 19.2 13.4z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6zm0-5.2h1.2v3.2H12V2zm0 16.8h1.2V22H12v-3.2zM2 11.4h3.2v1.2H2v-1.2zm16.8 0H22v1.2h-3.2v-1.2zM5.1 4.3l2.3 2.3-.8.8-2.3-2.3.8-.8zm12.3 12.3 2.3 2.3-.8.8-2.3-2.3.8-.8zM5.1 19.7l.8-.8 2.3 2.3-.8.8-2.3-2.3zm12.3-12.3.8-.8 2.3 2.3-.8.8-2.3-2.3z"/></svg>
+        </button>
+        <div class="bank">
+          <div class="bank-chips"><strong data-bank>1,000</strong> chips</div>
+          <span class="bank-pnl" data-pnl>Today Even</span>
+        </div>
+      </div>
     </header>
 
     <main class="hub-layout">
@@ -39,6 +55,10 @@
             />
           </label>
           <dl class="profile-stats">
+            <div class="stat-today">
+              <dt>Today</dt>
+              <dd data-day-pnl class="flat">Even</dd>
+            </div>
             <div>
               <dt>Wins</dt>
               <dd data-wins>0</dd>
@@ -152,8 +172,10 @@
       </section>
     </main>
 
-    <script src="shared/js/icons.js"></script>
-    <script src="shared/js/bankroll.js"></script>
+    <script src="shared/js/icons.js?v=5"></script>
+    <script src="shared/js/theme.js?v=1"></script>
+    <script src="shared/js/bankroll.js?v=6"></script>
+    <script src="shared/js/exit-gamble.js?v=1"></script>
     <script>
       const nameInput = document.getElementById("profile-name");
       nameInput.addEventListener("change", () => Bankroll.setName(nameInput.value));

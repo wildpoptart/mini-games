@@ -114,8 +114,8 @@
         const seat = ensureSeat(i);
         seat.className = `seat player-hand${i === active && phase === "play" ? " active-hand" : ""}`;
         seat.dataset.seat = String(i);
-        let label = `You · ${hand.bet}`;
-        if (hands.length > 1) label = `Hand ${i + 1} · ${hand.bet}`;
+        let label = `You · ${Bankroll.fmt(hand.bet)}`;
+        if (hands.length > 1) label = `Hand ${i + 1} · ${Bankroll.fmt(hand.bet)}`;
         if (hand.result) label += ` · ${hand.result}`;
         seat.querySelector(".label").textContent = label;
         seat.querySelector(".score").textContent = hand.cards.length
