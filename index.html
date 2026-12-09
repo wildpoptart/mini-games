@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MINI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="shared/css/main.css" />
+  </head>
+  <body class="hub">
+    <header class="site-header">
+      <span></span>
+      <div class="title">Mini</div>
+      <div class="bank"><strong data-bank>1,000</strong> chips</div>
+    </header>
+
+    <main>
+      <section class="hub-hero">
+        <h1>Mini</h1>
+        <p>Five tiny casino games. One bankroll.</p>
+      </section>
+
+      <section class="profile" aria-label="Local profile">
+        <label class="profile-name">
+          <span class="label">Profile</span>
+          <input
+            type="text"
+            id="profile-name"
+            data-profile-name
+            maxlength="24"
+            placeholder="Your name"
+            autocomplete="nickname"
+          />
+        </label>
+        <dl class="profile-stats">
+          <div>
+            <dt>Wins</dt>
+            <dd data-wins>0</dd>
+          </div>
+          <div>
+            <dt>Losses</dt>
+            <dd data-losses>0</dd>
+          </div>
+          <div>
+            <dt>Total money</dt>
+            <dd data-total-money>1,000</dd>
+          </div>
+          <div>
+            <dt>Loans</dt>
+            <dd data-loans>0</dd>
+          </div>
+        </dl>
+        <p class="profile-note">Saved in this browser only.</p>
+      </section>
+
+      <ul class="game-list">
+        <li>
+          <a href="blackjack/">
+            <div>
+              <div class="name">Blackjack</div>
+              <div class="meta">Hit · Stand · Double · Split · Insurance</div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="poker/">
+            <div>
+              <div class="name">Poker</div>
+              <div class="meta">Jacks or Better · 1–5 coins</div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="roulette/">
+            <div>
+              <div class="name">Roulette</div>
+              <div class="meta">European · multi-bet table</div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="crash/">
+            <div>
+              <div class="name">Crash</div>
+              <div class="meta">Cash out · auto target</div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="plinko/">
+            <div>
+              <div class="name">Plinko</div>
+              <div class="meta">Risk · rows · multi-drop</div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+
+      <p class="hub-footer">
+        Out of chips?
+        <button type="button" id="take-loan">Take a loan (+1,000)</button>
+      </p>
+    </main>
+
+    <script src="shared/js/bankroll.js"></script>
+    <script>
+      const nameInput = document.getElementById("profile-name");
+      nameInput.addEventListener("change", () => Bankroll.setName(nameInput.value));
+      nameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          nameInput.blur();
+        }
+      });
+      document.getElementById("take-loan").addEventListener("click", () => {
+        Bankroll.loan();
+      });
+    </script>
+  </body>
+</html>

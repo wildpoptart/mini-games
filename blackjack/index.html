@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blackjack · Mini</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../shared/css/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="back" href="../" aria-label="Back">←</a>
+      <div class="title">Blackjack</div>
+      <div class="bank"><strong data-bank>0</strong></div>
+    </header>
+
+    <main>
+      <div class="history-row" id="history" aria-label="Recent results"></div>
+
+      <div class="bet-bar" id="bet-bar">
+        <button class="chip" data-bet="10">10</button>
+        <button class="chip" data-bet="25">25</button>
+        <button class="chip" data-bet="50">50</button>
+        <button class="chip" data-bet="100">100</button>
+        <div class="bet-display">Bet <strong id="bet-amount">25</strong></div>
+      </div>
+
+      <section class="seat">
+        <div class="label">Dealer <span id="dealer-tag"></span></div>
+        <div class="hand" id="dealer-hand"></div>
+        <div class="score" id="dealer-score"></div>
+      </section>
+
+      <div class="status" id="status"></div>
+
+      <div id="player-seats"></div>
+
+      <div class="actions" id="actions">
+        <button class="btn primary" id="deal">Deal</button>
+        <button class="btn" id="hit" disabled>Hit</button>
+        <button class="btn" id="stand" disabled>Stand</button>
+        <button class="btn" id="double" disabled>Double</button>
+        <button class="btn" id="split" disabled>Split</button>
+        <button class="btn" id="insurance" disabled>Insurance</button>
+      </div>
+      <p class="hint">H hit · S stand · D double · P split</p>
+    </main>
+
+    <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/cards.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

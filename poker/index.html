@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Poker · Mini</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../shared/css/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="back" href="../" aria-label="Back">←</a>
+      <div class="title">Poker</div>
+      <div class="bank"><strong data-bank>0</strong></div>
+    </header>
+
+    <main>
+      <table class="paytable" aria-label="Pay table">
+        <thead>
+          <tr>
+            <th>Hand</th>
+            <th id="pay-h1">1</th>
+            <th id="pay-h2">2</th>
+            <th id="pay-h3">3</th>
+            <th id="pay-h4">4</th>
+            <th id="pay-h5">5</th>
+          </tr>
+        </thead>
+        <tbody id="pay-body"></tbody>
+      </table>
+
+      <div class="bet-bar">
+        <button class="chip" data-coins="1">1</button>
+        <button class="chip" data-coins="2">2</button>
+        <button class="chip" data-coins="3">3</button>
+        <button class="chip" data-coins="4">4</button>
+        <button class="chip" data-coins="5">5</button>
+        <div class="bet-display">
+          <strong id="coin-value">5</strong> / coin ·
+          Bet <strong id="bet-amount">25</strong>
+          (<span id="coins-label">5</span> coins)
+        </div>
+      </div>
+
+      <div class="bet-bar coin-values">
+        <button class="chip ghost" data-value="1">1¢</button>
+        <button class="chip ghost" data-value="5">5</button>
+        <button class="chip ghost" data-value="10">10</button>
+        <button class="chip ghost" data-value="25">25</button>
+      </div>
+
+      <div class="status" id="status">Jacks or Better</div>
+
+      <section class="seat">
+        <div class="hand" id="hand"></div>
+      </section>
+
+      <div class="actions">
+        <button class="btn" id="hold-all" disabled>Hold all</button>
+        <button class="btn primary" id="deal">Deal</button>
+        <button class="btn" id="draw" disabled>Draw</button>
+      </div>
+      <p class="hint">Tap cards to hold · Space to deal / draw</p>
+    </main>
+
+    <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/cards.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

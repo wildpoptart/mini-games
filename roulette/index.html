@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roulette · Mini</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../shared/css/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="back" href="../" aria-label="Back">←</a>
+      <div class="title">Roulette</div>
+      <div class="bank"><strong data-bank>0</strong></div>
+    </header>
+
+    <main class="roulette-main">
+      <div class="history-row" id="history"></div>
+
+      <div class="roulette-wrap">
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true"></div>
+          <div class="wheel" id="wheel"></div>
+        </div>
+        <div class="roulette-result" id="result">—</div>
+        <div class="status" id="status">Place chips on the table</div>
+      </div>
+
+      <div class="bet-bar">
+        <button class="chip" data-bet="5">5</button>
+        <button class="chip" data-bet="10">10</button>
+        <button class="chip" data-bet="25">25</button>
+        <button class="chip" data-bet="50">50</button>
+        <button class="chip" data-bet="100">100</button>
+        <div class="bet-display">
+          Chip <strong id="chip-amount">25</strong> ·
+          On table <strong id="table-total">0</strong>
+        </div>
+      </div>
+
+      <div class="roulette-table">
+        <button type="button" class="bet-cell zero" data-pick="n0">0</button>
+        <div class="number-grid" id="numbers"></div>
+        <div class="side-bets" id="columns"></div>
+        <div class="outside-bets" id="outside"></div>
+        <div class="dozen-bets" id="dozens"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="spin">Spin</button>
+        <button class="btn" id="undo">Undo</button>
+        <button class="btn" id="clear">Clear</button>
+        <button class="btn" id="rebet">Rebet</button>
+      </div>
+    </main>
+
+    <script src="../shared/js/bankroll.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
