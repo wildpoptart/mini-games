@@ -15,6 +15,13 @@ const Bankroll = (() => {
     "overunder",
     "war",
     "rush",
+    "baccarat",
+    "craps",
+    "rps",
+    "yahtzee",
+    "stoplight",
+    "skeeball",
+    "stacker",
   ];
 
   function defaults() {

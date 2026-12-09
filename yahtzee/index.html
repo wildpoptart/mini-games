@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yahtzee · Mini Casinó</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        if (localStorage.getItem("mini-games-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="../shared/css/main.css?v=13" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="back" href="../" aria-label="Back">←</a>
+      <div class="title"><span data-icon="yahtzee"></span> Yahtzee</div>
+      <div class="header-end">
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark mode" title="Dark mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.2 13.4A7.6 7.6 0 0 1 10.6 4.8 7.8 7.8 0 1 0 19.2 13.4z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6zm0-5.2h1.2v3.2H12V2zm0 16.8h1.2V22H12v-3.2zM2 11.4h3.2v1.2H2v-1.2zm16.8 0H22v1.2h-3.2v-1.2zM5.1 4.3l2.3 2.3-.8.8-2.3-2.3.8-.8zm12.3 12.3 2.3 2.3-.8.8-2.3-2.3.8-.8zM5.1 19.7l.8-.8 2.3 2.3-.8.8-2.3-2.3zm12.3-12.3.8-.8 2.3 2.3-.8.8-2.3-2.3z"/></svg>
+        </button>
+        <div class="bank">
+          <div class="bank-chips"><strong data-bank>0</strong></div>
+          <span class="bank-pnl" data-pnl>Session Even</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-shell yahtzee-shell">
+      <div class="yahtzee-layout">
+        <section class="yahtzee-play">
+          <div class="history-row" id="history"></div>
+          <div class="stage-frame yahtzee-stage">
+            <div class="dice-row yahtzee-dice" id="dice"></div>
+            <p class="yahtzee-rolls" id="rolls-left">Rolls left · 3</p>
+          </div>
+          <div class="status" id="status">Buy in to start a sheet</div>
+          <div class="game-dock">
+            <div id="bet-mount"></div>
+            <div class="actions">
+              <button class="btn primary" id="roll" disabled>Roll</button>
+              <button class="btn" id="start">New sheet</button>
+            </div>
+            <p class="hint">Hold dice · 3 rolls · payout = bet × score ÷ 200</p>
+          </div>
+        </section>
+
+        <section class="yahtzee-card" aria-label="Scorecard">
+          <div class="yahtzee-total">
+            <span>Total</span>
+            <strong id="total-score">0</strong>
+          </div>
+          <div class="yahtzee-rows" id="scorecard"></div>
+        </section>
+      </div>
+    </main>
+
+    <script src="../shared/js/icons.js?v=12"></script>
+    <script src="../shared/js/theme.js?v=1"></script>
+    <script src="../shared/js/bankroll.js?v=12"></script>
+    <script src="../shared/js/exit-gamble.js?v=1"></script>
+    <script src="../shared/js/bets.js?v=2"></script>
+    <script src="game.js?v=1"></script>
+  </body>
+</html>
