@@ -70,6 +70,17 @@
     paintHistory();
   }
 
+  function ensureSeat(i) {
+    let seat = seats.children[i];
+    if (seat && seat.dataset.seat === String(i)) return seat;
+    seat = document.createElement("section");
+    seat.className = "seat player-hand";
+    seat.dataset.seat = String(i);
+    seat.innerHTML = `<div class="label"></div><div class="hand"></div><div class="score"></div>`;
+    seats.appendChild(seat);
+    return seat;
+  }
+
   function paint() {
     Cards.renderHand(dealerHand, dealer, {
       hide: hideDealer && dealer.length > 1 ? [1] : [],
@@ -88,30 +99,45 @@
       $("dealer-tag").textContent = dt > 21 ? "· Bust" : "";
     }
 
-    seats.replaceChildren();
-    hands.forEach((hand, i) => {
-      const seat = document.createElement("section");
-      seat.className = `seat player-hand${i === active && phase === "play" ? " active-hand" : ""}`;
-      const label = document.createElement("div");
-      label.className = "label";
-      label.textContent =
-        hands.length > 1 ? `Hand ${i + 1} · ${hand.bet}` : `You · ${hand.bet}`;
-      if (hand.result) label.textContent += ` · ${hand.result}`;
-      const handEl = document.createElement("div");
-      handEl.className = "hand";
-      Cards.renderHand(handEl, hand.cards);
-      const score = document.createElement("div");
-      score.className = "score";
-      score.textContent = hand.cards.length ? softLabel(hand.cards) : "";
-      seat.append(label, handEl, score);
-      seats.appendChild(seat);
-    });
-
     if (!hands.length) {
-      const empty = document.createElement("section");
-      empty.className = "seat";
-      empty.innerHTML = `<div class="label">You</div><div class="hand"></div>`;
-      seats.appendChild(empty);
+      while (seats.children.length > 1) seats.lastChild.remove();
+      let seat = seats.children[0];
+      if (!seat) {
+        seat = document.createElement("section");
+        seat.className = "seat";
+        seat.dataset.seat = "empty";
+        seat.innerHTML = `<div class="label">You</div><div class="hand"></div><div class="score"></div>`;
+        seats.appendChild(seat);
+      } else {
+        seat.className = "seat";
+        seat.dataset.seat = "empty";
+        seat.querySelector(".label").textContent = "You";
+        seat.querySelector(".score").textContent = "";
+        Cards.renderHand(seat.querySelector(".hand"), []);
+      }
+    } else {
+      [...seats.children].forEach((child) => {
+        if (child.dataset.seat === "empty") child.remove();
+      });
+      while (seats.children.length > hands.length) seats.lastChild.remove();
+      hands.forEach((hand, i) => {
+        const seat = ensureSeat(i);
+        seat.className = `seat player-hand${i === active && phase === "play" ? " active-hand" : ""}`;
+        seat.dataset.seat = String(i);
+        let label = `You · ${hand.bet}`;
+        if (hands.length > 1) label = `Hand ${i + 1} · ${hand.bet}`;
+        if (hand.result) label += ` · ${hand.result}`;
+        seat.querySelector(".label").textContent = label;
+        seat.querySelector(".score").textContent = hand.cards.length
+          ? softLabel(hand.cards)
+          : "";
+        Cards.renderHand(seat.querySelector(".hand"), hand.cards);
+        if (hand.result === "Win" || hand.result === "Blackjack") {
+          seat.classList.add("seat-win");
+        } else if (hand.result === "Lose" || hand.result === "Bust") {
+          seat.classList.add("seat-lose");
+        }
+      });
     }
 
     const playing = phase === "play";
@@ -130,7 +156,11 @@
 
   function setStatus(text, kind = "") {
     status.textContent = text;
-    status.className = `status ${kind}`;
+    status.className = "status";
+    if (text) {
+      void status.offsetWidth;
+      status.className = `status ${kind} status-pop`.trim();
+    }
   }
 
   function deal() {
@@ -153,6 +183,8 @@
     active = 0;
     insured = false;
     hideDealer = true;
+    dealerHand.replaceChildren();
+    seats.replaceChildren();
     setStatus("");
 
     const p = Cards.blackjackTotal(hands[0].cards);

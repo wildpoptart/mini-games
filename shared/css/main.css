@@ -405,6 +405,7 @@ main {
   justify-content: center;
   gap: 8px;
   min-height: 88px;
+  perspective: 600px;
 }
 
 .card {
@@ -423,7 +424,12 @@ main {
   box-shadow: var(--shadow);
   user-select: none;
   position: relative;
-  transition: transform 0.15s, border-color 0.15s, opacity 0.15s;
+  transform-origin: center bottom;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .card.red {
@@ -455,7 +461,7 @@ main {
 
 .card.held {
   border-color: var(--ink);
-  transform: translateY(-8px);
+  transform: translateY(-10px);
 }
 
 .card.held::after {
@@ -467,6 +473,7 @@ main {
   font-size: 0.65rem;
   letter-spacing: 0.06em;
   color: var(--ink);
+  animation: hold-label 0.25s ease both;
 }
 
 .card.clickable {
@@ -475,10 +482,38 @@ main {
 
 .card.clickable:hover {
   border-color: var(--line-strong);
+  transform: translateY(-3px);
+}
+
+.card.clickable.held:hover {
+  transform: translateY(-10px);
+}
+
+.card.deal-in {
+  animation: card-deal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card.flipping {
+  animation: card-flip-out 0.16s ease forwards;
+}
+
+.card.flip-in {
+  animation: card-flip-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card.winner {
+  border-color: var(--win);
+  background: #f3faf3;
+  animation: card-win 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.status-pop {
+  animation: status-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .seat {
   margin-bottom: 28px;
+  transition: opacity 0.25s ease;
 }
 
 .seat .score {
@@ -487,6 +522,108 @@ main {
   font-size: 0.85rem;
   color: var(--muted);
   margin-top: 8px;
+  transition: color 0.2s ease;
+}
+
+.seat-win .score {
+  color: var(--win);
+}
+
+.seat-lose .score {
+  color: var(--danger);
+}
+
+.seat-win .hand,
+.seat-lose .hand {
+  animation: hand-settle 0.4s ease both;
+}
+
+@keyframes card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.92) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes card-flip-out {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes card-flip-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes card-win {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-6px) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hold-label {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes status-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hand-settle {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .seat,
+  .seat .score {
+    transition: none;
+  }
+
+  .card.deal-in,
+  .card.flipping,
+  .card.flip-in,
+  .card.winner,
+  .card.held::after,
+  .status-pop,
+  .seat-win .hand,
+  .seat-lose .hand {
+    animation: none;
+  }
 }
 
 /* Roulette */
@@ -781,11 +918,7 @@ main {
   outline: 1.5px solid var(--ink);
   outline-offset: 6px;
   border-radius: 8px;
-}
-
-.card.winner {
-  border-color: var(--win);
-  background: #f3faf3;
+  transition: outline-color 0.2s ease;
 }
 
 .paytable th.active-col,
@@ -797,6 +930,7 @@ main {
 .paytable tr.hit td {
   color: var(--win);
   font-weight: 600;
+  animation: status-pop 0.35s ease both;
 }
 
 .coin-values {

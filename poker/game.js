@@ -88,22 +88,20 @@
 
   function setStatus(text, kind = "") {
     status.textContent = text;
-    status.className = `status ${kind}`;
+    status.className = "status";
+    if (text) {
+      void status.offsetWidth;
+      status.className = `status ${kind} status-pop`.trim();
+    }
   }
 
   function paint() {
     Cards.renderHand(handEl, hand, {
       held: phase === "hold" ? held : null,
+      winners: phase === "done" ? winners : null,
       onClick: phase === "hold" ? toggleHold : null,
     });
-    // mark winners after draw
-    if (phase === "done") {
-      [...handEl.children].forEach((el, i) => {
-        if (winners[i]) el.classList.add("winner");
-      });
-    }
     $("deal").disabled = phase === "hold";
-    $("deal").textContent = phase === "done" || phase === "idle" ? "Deal" : "Deal";
     $("draw").disabled = phase !== "hold";
     $("hold-all").disabled = phase !== "hold";
     document.querySelectorAll(".chip").forEach((b) => {
@@ -132,6 +130,8 @@
     phase = "hold";
     setStatus("Hold cards, then draw.");
     paintPaytable();
+    // Clear previous hand nodes so the new deal animates in
+    handEl.replaceChildren();
     paint();
   }
 
