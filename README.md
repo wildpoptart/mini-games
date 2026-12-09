@@ -1,6 +1,6 @@
-# Mini
+# Mini Casino
 
-Five tiny casino games in vanilla HTML, CSS, and JS. Shared chip bankroll and local profile (name, wins, losses, peak money, loans) in `localStorage`.
+Nine tiny casino games in vanilla HTML, CSS, and JS. Shared chip bankroll and local profile (name, wins, losses, peak money, loans) in `localStorage`.
 
 ## Games
 
@@ -9,6 +9,10 @@ Five tiny casino games in vanilla HTML, CSS, and JS. Shared chip bankroll and lo
 - **Roulette** — European multi-bet table, dozens/columns, rebet
 - **Crash** — cash out with optional auto target
 - **Plinko** — risk levels, row counts, multi-drop
+- **Coin Flip** — heads or tails
+- **Over / Under** — two dice vs seven
+- **War** — high card, go to war on ties
+- **Rush** — hold to climb, release to cash out
 
 ## Run
 

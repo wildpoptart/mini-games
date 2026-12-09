@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coin Flip · Mini Casino</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../shared/css/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="back" href="../" aria-label="Back">←</a>
+      <div class="title"><span data-icon="coinflip"></span> Coin Flip</div>
+      <div class="bank"><strong data-bank>0</strong></div>
+    </header>
+
+    <main>
+      <div class="history-row" id="history"></div>
+      <div class="stage-frame">
+        <div class="coin" id="coin" aria-live="polite">
+          <span id="coin-label">H</span>
+        </div>
+      </div>
+      <div class="status" id="status">Pick a side</div>
+
+      <div class="choice-bar">
+        <button class="chip" data-side="heads">Heads</button>
+        <button class="chip" data-side="tails">Tails</button>
+      </div>
+
+      <div class="bet-bar">
+        <button class="chip" data-bet="10">10</button>
+        <button class="chip" data-bet="25">25</button>
+        <button class="chip" data-bet="50">50</button>
+        <button class="chip" data-bet="100">100</button>
+        <div class="bet-display">Bet <strong id="bet-amount">25</strong> · Pays 1.95×</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="flip">Flip</button>
+      </div>
+    </main>
+
+    <script src="../shared/js/icons.js"></script>
+    <script src="../shared/js/bankroll.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

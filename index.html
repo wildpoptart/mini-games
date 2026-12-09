@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MINI</title>
+    <title>Mini Casino</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,14 +15,14 @@
   <body class="hub">
     <header class="site-header">
       <span></span>
-      <div class="title">Mini</div>
+      <div class="title">Mini Casino</div>
       <div class="bank"><strong data-bank>1,000</strong> chips</div>
     </header>
 
     <main>
       <section class="hub-hero">
-        <h1>Mini</h1>
-        <p>Five tiny casino games. One bankroll.</p>
+        <h1>Mini Casino</h1>
+        <p>Nine tiny casino games. One bankroll.</p>
       </section>
 
       <section class="profile" aria-label="Local profile">
@@ -61,45 +61,108 @@
       <ul class="game-list">
         <li>
           <a href="blackjack/">
-            <div>
-              <div class="name">Blackjack</div>
-              <div class="meta">Hit · Stand · Double · Split · Insurance</div>
+            <div class="game-entry">
+              <span data-icon="blackjack"></span>
+              <div>
+                <div class="name">Blackjack</div>
+                <div class="meta">Hit · Stand · Double · Split · Insurance</div>
+              </div>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
         </li>
         <li>
           <a href="poker/">
-            <div>
-              <div class="name">Poker</div>
-              <div class="meta">Jacks or Better · 1–5 coins</div>
+            <div class="game-entry">
+              <span data-icon="poker"></span>
+              <div>
+                <div class="name">Poker</div>
+                <div class="meta">Jacks or Better · 1–5 coins</div>
+              </div>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
         </li>
         <li>
           <a href="roulette/">
-            <div>
-              <div class="name">Roulette</div>
-              <div class="meta">European · multi-bet table</div>
+            <div class="game-entry">
+              <span data-icon="roulette"></span>
+              <div>
+                <div class="name">Roulette</div>
+                <div class="meta">European · multi-bet table</div>
+              </div>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
         </li>
         <li>
           <a href="crash/">
-            <div>
-              <div class="name">Crash</div>
-              <div class="meta">Cash out · auto target</div>
+            <div class="game-entry">
+              <span data-icon="crash"></span>
+              <div>
+                <div class="name">Crash</div>
+                <div class="meta">Cash out · auto target</div>
+              </div>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
         </li>
         <li>
           <a href="plinko/">
-            <div>
-              <div class="name">Plinko</div>
-              <div class="meta">Risk · rows · multi-drop</div>
+            <div class="game-entry">
+              <span data-icon="plinko"></span>
+              <div>
+                <div class="name">Plinko</div>
+                <div class="meta">Risk · rows · multi-drop</div>
+              </div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="coinflip/">
+            <div class="game-entry">
+              <span data-icon="coinflip"></span>
+              <div>
+                <div class="name">Coin Flip</div>
+                <div class="meta">Heads or tails</div>
+              </div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="overunder/">
+            <div class="game-entry">
+              <span data-icon="overunder"></span>
+              <div>
+                <div class="name">Over / Under</div>
+                <div class="meta">Two dice vs seven</div>
+              </div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="war/">
+            <div class="game-entry">
+              <span data-icon="war"></span>
+              <div>
+                <div class="name">War</div>
+                <div class="meta">High card · go to war</div>
+              </div>
+            </div>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a href="rush/">
+            <div class="game-entry">
+              <span data-icon="rush"></span>
+              <div>
+                <div class="name">Rush</div>
+                <div class="meta">Hold · climb · release</div>
+              </div>
             </div>
             <span class="arrow" aria-hidden="true">→</span>
           </a>
@@ -112,6 +175,7 @@
       </p>
     </main>
 
+    <script src="shared/js/icons.js"></script>
     <script src="shared/js/bankroll.js"></script>
     <script>
       const nameInput = document.getElementById("profile-name");

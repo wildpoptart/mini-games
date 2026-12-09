@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>War · Mini Casino</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../shared/css/main.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="back" href="../" aria-label="Back">←</a>
+      <div class="title"><span data-icon="war"></span> War</div>
+      <div class="bank"><strong data-bank>0</strong></div>
+    </header>
+
+    <main>
+      <div class="history-row" id="history"></div>
+
+      <div class="war-arena">
+        <section class="seat">
+          <div class="label">Dealer</div>
+          <div class="hand" id="dealer-hand"></div>
+          <div class="score" id="dealer-score"></div>
+        </section>
+        <div class="vs">VS</div>
+        <section class="seat">
+          <div class="label">You</div>
+          <div class="hand" id="player-hand"></div>
+          <div class="score" id="player-score"></div>
+        </section>
+      </div>
+
+      <div class="status" id="status">High card wins</div>
+
+      <div class="bet-bar">
+        <button class="chip" data-bet="10">10</button>
+        <button class="chip" data-bet="25">25</button>
+        <button class="chip" data-bet="50">50</button>
+        <button class="chip" data-bet="100">100</button>
+        <div class="bet-display">Bet <strong id="bet-amount">25</strong></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="deal">Deal</button>
+        <button class="btn" id="war" disabled>Go to War</button>
+        <button class="btn" id="surrender" disabled>Surrender</button>
+      </div>
+      <p class="hint">Tie → war (match bet, win 1:1 on original) or surrender half</p>
+    </main>
+
+    <script src="../shared/js/icons.js"></script>
+    <script src="../shared/js/bankroll.js"></script>
+    <script src="../shared/js/cards.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
