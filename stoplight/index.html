@@ -17,7 +17,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="../shared/css/main.css?v=13" />
+    <link rel="stylesheet" href="../shared/css/main.css?v=14" />
   </head>
   <body>
     <header class="site-header">
@@ -41,7 +41,8 @@
           <div class="label">Goal</div>
           <p>
             The light runs around the ring. Hit <strong>Stop</strong> on a lit multiplier.
-            Raise <strong>risk</strong> for bigger jackpots — and more dead lights.
+            Raise <strong>risk</strong> for a bigger jackpot. Spots beside it are
+            <strong>0×</strong>; multipliers grow as you move away.
           </p>
         </section>
         <div class="history-row" id="history"></div>
@@ -71,7 +72,7 @@
           <button class="btn primary" id="go">Start</button>
           <button class="btn" id="stop" disabled>Stop</button>
         </div>
-        <p class="hint" id="risk-hint">Med · top prize 5×</p>
+        <p class="hint" id="risk-hint">Med · top prize 5× · 0× beside jackpot</p>
       </div>
     </main>
 
@@ -80,6 +81,7 @@
     <script src="../shared/js/bankroll.js?v=12"></script>
     <script src="../shared/js/exit-gamble.js?v=1"></script>
     <script src="../shared/js/bets.js?v=2"></script>
-    <script src="game.js?v=2"></script>
+    <script src="../shared/js/audio.js?v=3"></script>
+    <script src="game.js?v=3"></script>
   </body>
 </html>

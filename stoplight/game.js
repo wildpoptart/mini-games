@@ -1,32 +1,37 @@
 (() => {
   const N = 16;
+  // Jackpot sits at index 0 (top). Neighbors are always 0×; values grow with ring distance.
   const RISKS = {
     low: {
-      label: "Low · top prize 3×",
+      label: "Low · top prize 3× · 0× beside jackpot",
       baseMs: 110,
       minMs: 64,
       accel: 0.28,
-      board: [0, 1, 1, 1.5, 1, 2, 1, 1.5, 3, 1.5, 1, 2, 1, 1.5, 1, 0],
+      jackpot: 3,
+      // distance 2..8 from jackpot
+      ramp: [0, 0, 0.5, 1, 1.25, 1.5, 1.75, 2, 2.5],
     },
     medium: {
-      label: "Med · top prize 5×",
+      label: "Med · top prize 5× · 0× beside jackpot",
       baseMs: 88,
       minMs: 48,
       accel: 0.45,
-      board: [0, 0, 0.5, 1, 1.5, 0, 2, 3, 5, 3, 2, 0, 1.5, 1, 0.5, 0],
+      jackpot: 5,
+      ramp: [0, 0, 0.5, 1, 1.5, 2, 2.5, 3, 4],
     },
     high: {
-      label: "High · top prize 12×",
+      label: "High · top prize 12× · 0× beside jackpot",
       baseMs: 70,
       minMs: 34,
       accel: 0.7,
-      board: [0, 0, 0, 0.5, 0, 1, 0, 2, 12, 2, 0, 1, 0, 0.5, 0, 0],
+      jackpot: 12,
+      ramp: [0, 0, 0.5, 1, 1.5, 2, 3, 5, 8],
     },
   };
 
   let bet = 25;
   let risk = "medium";
-  let board = RISKS.medium.board.slice();
+  let board = makeBoard(RISKS.medium);
   let running = false;
   let index = 0;
   let timer = 0;
@@ -46,6 +51,17 @@
       bet = n;
     },
   });
+
+  function makeBoard(cfg) {
+    const out = [];
+    for (let i = 0; i < N; i++) {
+      const d = Math.min(i, N - i);
+      if (d === 0) out.push(cfg.jackpot);
+      else if (d === 1) out.push(0);
+      else out.push(cfg.ramp[d] ?? cfg.ramp[cfg.ramp.length - 1]);
+    }
+    return out;
+  }
 
   function fmtMult(m) {
     if (m === 0) return "0×";
@@ -118,7 +134,7 @@
   function setRisk(next) {
     if (running || !RISKS[next]) return;
     risk = next;
-    board = RISKS[risk].board.slice();
+    board = makeBoard(RISKS[risk]);
     document.querySelectorAll("#risk-bar .chip").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.risk === risk);
     });
@@ -145,6 +161,10 @@
     if (!running) return;
     index = (index + 1) % N;
     paintActive();
+    if (typeof Sfx !== "undefined") {
+      const nearJackpot = Math.min(index, N - index) <= 1;
+      Sfx.stopLightStep(board[index], nearJackpot ? 1.25 : 1);
+    }
     const cfg = RISKS[risk];
     stepMs = Math.max(cfg.minMs, stepMs - cfg.accel);
     timer = window.setTimeout(tick, stepMs);
@@ -156,6 +176,10 @@
       setStatus("Not enough chips.", "lose");
       return;
     }
+    if (typeof Sfx !== "undefined") {
+      Sfx.unlock();
+      Sfx.stopLightStart();
+    }
     Bankroll.bet(bet);
     running = true;
     index = Math.floor(Math.random() * N);
@@ -163,6 +187,7 @@
     stepMs = cfg.baseMs + Math.random() * 18;
     cells.forEach((c) => c.classList.remove("won", "lost"));
     paintActive();
+    if (typeof Sfx !== "undefined") Sfx.stopLightStep(board[index], 1);
     setStatus("Light’s circling — hit Stop");
     setControls();
     clearTimer();
@@ -179,6 +204,8 @@
     multEl.textContent = fmtMult(mult);
     multEl.className = `stoplight-mult ${mult > 0 ? "win" : "lose"}`;
     hubLabel.textContent = mult > 0 ? "Hit" : "Miss";
+
+    if (typeof Sfx !== "undefined") Sfx.stopLightResult(mult);
 
     history.unshift(mult);
     history = history.slice(0, 12);

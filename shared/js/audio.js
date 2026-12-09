@@ -56,6 +56,47 @@ const Sfx = (() => {
     });
   }
 
+  function stopLightStep(mult = 0, strength = 1) {
+    const hot = mult >= 5;
+    const cold = mult === 0;
+    tone({
+      freq: cold ? 240 + Math.random() * 40 : hot ? 880 + Math.random() * 120 : 420 + mult * 70,
+      dur: cold ? 0.022 : 0.028,
+      type: cold ? "square" : "triangle",
+      gain: (cold ? 0.02 : hot ? 0.04 : 0.028) * strength,
+    });
+  }
+
+  function stopLightStart() {
+    tone({ freq: 320, dur: 0.06, type: "sine", gain: 0.035, slide: 160 });
+    window.setTimeout(() => {
+      tone({ freq: 480, dur: 0.05, type: "triangle", gain: 0.03 });
+    }, 40);
+  }
+
+  function stopLightResult(mult) {
+    if (mult <= 0) {
+      tone({ freq: 180, dur: 0.18, type: "sawtooth", gain: 0.045, slide: -90 });
+      window.setTimeout(() => {
+        tone({ freq: 120, dur: 0.22, type: "sine", gain: 0.04, slide: -40 });
+      }, 70);
+      return;
+    }
+    if (mult >= 5) {
+      tone({ freq: 440, dur: 0.1, type: "sine", gain: 0.05, slide: 220 });
+      window.setTimeout(() => tone({ freq: 660, dur: 0.12, type: "triangle", gain: 0.045, slide: 180 }), 80);
+      window.setTimeout(() => tone({ freq: 880, dur: 0.16, type: "sine", gain: 0.04 }), 160);
+      return;
+    }
+    tone({
+      freq: 360 + mult * 40,
+      dur: 0.14,
+      type: "sine",
+      gain: 0.045,
+      slide: 90,
+    });
+  }
+
   function unlock() {
     ac();
   }
@@ -68,5 +109,14 @@ const Sfx = (() => {
     { once: true }
   );
 
-  return { tick, plinkoPeg, plinkoLand, unlock, tone };
+  return {
+    tick,
+    plinkoPeg,
+    plinkoLand,
+    stopLightStep,
+    stopLightStart,
+    stopLightResult,
+    unlock,
+    tone,
+  };
 })();
