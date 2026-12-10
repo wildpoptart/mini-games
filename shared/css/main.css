@@ -3195,7 +3195,7 @@ button.yahtzee-row:not(:disabled):hover {
 .dice-prime-stage {
   min-height: 200px;
   gap: 14px;
-  width: min(100%, 460px);
+  width: min(100%, 520px);
 }
 
 .dice-prime-roll {
@@ -3210,74 +3210,184 @@ button.yahtzee-row:not(:disabled):hover {
 
 .dice-prime-track {
   position: relative;
-  width: min(100%, 400px);
-  height: 22px;
+  width: min(100%, 480px);
+  height: 28px;
   border: 1.5px solid var(--line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--muted) 12%, var(--bg));
-  overflow: hidden;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 72%, #3a1010);
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+}
+
+.dice-prime-track.locked {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.dice-prime-track.dragging,
+body.dice-dragging {
+  cursor: grabbing;
 }
 
 .dice-prime-zones {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
 }
 
-.dice-prime-zones span {
+.dice-zone {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--win) 55%, var(--bg));
+  background: color-mix(in srgb, var(--win) 82%, #0d2a12);
+  cursor: grab;
+  touch-action: none;
+  border-radius: 2px;
+}
+
+.dice-prime-track.dragging .dice-zone {
+  cursor: grabbing;
+}
+
+.dice-handle {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: #3d7eff;
+  color: #fff;
+  transform: translate(-50%, -50%);
+  cursor: ew-resize;
+  z-index: 3;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  touch-action: none;
+}
+
+.dice-handle-lo { left: 0; }
+.dice-handle-hi { left: 100%; }
+
+.dice-handle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#fff, #fff) center / 2px 10px no-repeat,
+    linear-gradient(#fff, #fff) calc(50% - 4px) center / 2px 10px no-repeat,
+    linear-gradient(#fff, #fff) calc(50% + 4px) center / 2px 10px no-repeat;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .dice-prime-needle {
   position: absolute;
-  top: -5px;
-  bottom: -5px;
+  top: -7px;
+  bottom: -7px;
   width: 3px;
   margin-left: -1.5px;
   background: var(--ink);
   border-radius: 2px;
-  z-index: 2;
+  z-index: 4;
   pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 70%, transparent);
 }
 
 .dice-prime-scale {
   display: flex;
   justify-content: space-between;
-  width: min(100%, 400px);
+  width: min(100%, 480px);
   font-family: var(--mono);
   font-size: 0.68rem;
   color: var(--muted);
 }
 
-.dice-prime-meta {
+.dice-controls {
   display: flex;
-  gap: 18px;
-  font-family: var(--mono);
-  font-size: 0.82rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  width: min(100%, 520px);
+  margin: 14px auto 0;
+}
+
+.dice-presets {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--muted) 8%, var(--bg));
+}
+
+.dice-preset {
+  width: 36px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: var(--muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 
-.dice-prime-meta strong { color: var(--ink); }
+.dice-preset.active {
+  background: color-mix(in srgb, var(--ink) 10%, var(--bg));
+  color: var(--ink);
+}
 
-.dice-slider {
+.dice-preset-bars {
   display: block;
-  width: min(100%, 400px);
-  margin: 8px auto 0;
+  width: 18px;
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--danger) 55%, transparent);
+  position: relative;
+  overflow: hidden;
 }
 
-.dice-slider input[type="range"] {
-  width: 100%;
-  accent-color: var(--win);
+.dice-preset-bars i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--win);
+}
+
+.dice-preset-bars:not(.twin):not(.under):not(.over) i {
+  left: 22%;
+  width: 56%;
+}
+
+.dice-preset-bars.twin i:first-child {
+  left: 0;
+  width: 28%;
+}
+
+.dice-preset-bars.twin i:last-child {
+  right: 0;
+  width: 28%;
+}
+
+.dice-preset-bars.under i {
+  left: 0;
+  width: 48%;
+}
+
+.dice-preset-bars.over i {
+  right: 0;
+  width: 48%;
 }
 
 .dice-linked {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  width: min(100%, 460px);
-  margin: 12px auto 0;
+  flex: 1;
+  min-width: min(100%, 280px);
 }
 
 .dice-linked .field {
@@ -3288,30 +3398,32 @@ button.yahtzee-row:not(:disabled):hover {
   width: 100%;
 }
 
-.dice-range-block {
-  width: min(100%, 460px);
-  margin: 10px auto 0;
-  padding: 10px 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.dice-range-head {
+.dice-between-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
 }
 
-.dice-range-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.dice-between-row input {
+  min-width: 0;
 }
 
-.actions.tight {
-  margin-top: 10px;
-  justify-content: flex-start;
+.field-sep {
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.dice-split-note {
+  width: min(100%, 520px);
+  margin: 8px auto 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.dice-split-note strong {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 600;
 }
 
 .autoplay-bar {
@@ -3355,6 +3467,11 @@ button.yahtzee-row:not(:disabled):hover {
 @media (max-width: 560px) {
   .dice-linked {
     grid-template-columns: 1fr;
+  }
+
+  .dice-controls {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

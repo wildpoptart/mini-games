@@ -2,31 +2,28 @@
   const RTP = 0.99;
   const MIN_CHANCE = 1;
   const MAX_CHANCE = 95;
+  const MIN_WIDTH = 1;
 
   let bet = 25;
-  let playMode = "classic"; // classic | range
-  let dir = "under"; // under | over
-  let target = 50;
-  let rangeCount = 1;
-  let ranges = [
-    { lo: 0, hi: 25 },
-    { lo: 75, hi: 100 },
-  ];
+  /** @type {'between'|'split'|'under'|'over'} */
+  let layout = "between";
+  let ranges = [{ lo: 25, hi: 75 }];
   let busy = false;
-  let history = JSON.parse(sessionStorage.getItem("dice-history") || "[]");
   let syncing = false;
+  let drag = null;
+  let history = JSON.parse(sessionStorage.getItem("dice-history") || "[]");
 
   const $ = (id) => document.getElementById(id);
   const status = $("status");
   const rollEl = $("roll");
+  const track = $("track");
   const zones = $("zones");
   const needle = $("needle");
-  const targetInput = $("target");
-  const targetSlider = $("target-slider");
+  const loInput = $("lo-input");
+  const hiInput = $("hi-input");
+  const thresholdInput = $("threshold-input");
   const chanceInput = $("chance-input");
   const multInput = $("mult-input");
-  const classicPanel = $("classic-panel");
-  const rangePanel = $("range-panel");
 
   const betUI = BetUI.mount($("bet-mount"), {
     initial: 25,
@@ -45,7 +42,7 @@
   }
 
   function round2(n) {
-    return Math.floor(n * 100 + 1e-9) / 100;
+    return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
   }
 
   function clamp(n, min, max) {
@@ -58,126 +55,199 @@
   }
 
   function multToChance(mult) {
-    const m = clamp(mult, 1.01, 9900);
+    const m = clamp(Number(mult) || 2, 1.01, 9900);
     return clamp(round2((RTP * 100) / m), MIN_CHANCE, MAX_CHANCE);
   }
 
-  function classicChance() {
-    return dir === "under" ? target : round2(100 - target);
-  }
-
   function normalizeRange(r) {
-    let lo = clamp(round2(Number(r.lo) || 0), 0, 99.99);
-    let hi = clamp(round2(Number(r.hi) || 0), 0.01, 100);
-    if (hi <= lo) hi = round2(Math.min(100, lo + 0.01));
+    let lo = clamp(round2(r.lo), 0, 100 - MIN_WIDTH);
+    let hi = clamp(round2(r.hi), MIN_WIDTH, 100);
+    if (hi - lo < MIN_WIDTH) hi = round2(lo + MIN_WIDTH);
+    if (hi > 100) {
+      hi = 100;
+      lo = round2(100 - MIN_WIDTH);
+    }
     return { lo, hi };
   }
 
-  function activeRanges() {
-    const list = ranges.slice(0, rangeCount).map(normalizeRange);
-    // Keep ranges from overlapping by pushing later ones right of earlier ones when possible.
-    for (let i = 1; i < list.length; i++) {
-      if (list[i].lo < list[i - 1].hi) {
-        list[i].lo = list[i - 1].hi;
-        if (list[i].hi <= list[i].lo) {
-          list[i].hi = round2(Math.min(100, list[i].lo + 1));
-        }
-      }
-    }
-    return list;
-  }
-
-  function rangeChance() {
-    return round2(
-      activeRanges().reduce((sum, r) => sum + Math.max(0, r.hi - r.lo), 0)
-    );
+  function sortedRanges() {
+    return ranges.map(normalizeRange).sort((a, b) => a.lo - b.lo);
   }
 
   function winChance() {
-    return playMode === "classic" ? classicChance() : rangeChance();
+    return round2(sortedRanges().reduce((sum, r) => sum + (r.hi - r.lo), 0));
   }
 
   function payoutMult() {
-    const ch = Math.max(0.01, winChance());
-    return chanceToMult(ch);
+    return chanceToMult(Math.max(0.01, winChance()));
   }
 
   function hits(roll) {
-    if (playMode === "classic") {
-      return dir === "under" ? roll < target : roll > target;
+    return sortedRanges().some((r) => roll >= r.lo && roll < r.hi);
+  }
+
+  function neighborBounds(idx) {
+    const list = sortedRanges();
+    const prev = list[idx - 1];
+    const next = list[idx + 1];
+    return {
+      minLo: prev ? prev.hi : 0,
+      maxHi: next ? next.lo : 100,
+    };
+  }
+
+  function applyLayout(next, keepChance = true) {
+    const ch = keepChance ? clamp(winChance(), MIN_CHANCE, MAX_CHANCE) : 50;
+    layout = next;
+    if (layout === "under") {
+      ranges = [{ lo: 0, hi: clamp(ch, MIN_WIDTH, 98) }];
+    } else if (layout === "over") {
+      const lo = clamp(round2(100 - ch), 2, 100 - MIN_WIDTH);
+      ranges = [{ lo, hi: 100 }];
+    } else if (layout === "between") {
+      const width = clamp(ch, MIN_WIDTH, MAX_CHANCE);
+      const lo = round2((100 - width) / 2);
+      ranges = [{ lo, hi: round2(lo + width) }];
+    } else {
+      const half = clamp(round2(ch / 2), MIN_WIDTH, 47.5);
+      ranges = [
+        { lo: 0, hi: half },
+        { lo: round2(100 - half), hi: 100 },
+      ];
     }
-    return activeRanges().some((r) => roll >= r.lo && roll < r.hi);
+    paint();
+  }
+
+  function setPrimaryRange(lo, hi) {
+    const r = normalizeRange({ lo, hi });
+    if (layout === "under") {
+      ranges = [{ lo: 0, hi: clamp(r.hi, MIN_WIDTH, 98) }];
+    } else if (layout === "over") {
+      ranges = [{ lo: clamp(r.lo, 2, 100 - MIN_WIDTH), hi: 100 }];
+    } else if (layout === "between") {
+      ranges = [r];
+    } else {
+      const list = sortedRanges();
+      list[0] = r;
+      ranges = list;
+      resolveOverlaps();
+    }
+    paint();
+  }
+
+  function resolveOverlaps() {
+    const list = sortedRanges();
+    for (let i = 1; i < list.length; i++) {
+      if (list[i].lo < list[i - 1].hi) {
+        list[i].lo = list[i - 1].hi;
+        if (list[i].hi - list[i].lo < MIN_WIDTH) {
+          list[i].hi = round2(Math.min(100, list[i].lo + MIN_WIDTH));
+        }
+      }
+    }
+    ranges = list;
+  }
+
+  function setChanceCentered(chance) {
+    const ch = clamp(round2(chance), MIN_CHANCE, MAX_CHANCE);
+    if (layout === "under") {
+      ranges = [{ lo: 0, hi: ch }];
+    } else if (layout === "over") {
+      ranges = [{ lo: round2(100 - ch), hi: 100 }];
+    } else if (layout === "between") {
+      const lo = round2((100 - ch) / 2);
+      ranges = [{ lo, hi: round2(lo + ch) }];
+    } else {
+      const half = round2(ch / 2);
+      ranges = [
+        { lo: 0, hi: half },
+        { lo: round2(100 - half), hi: 100 },
+      ];
+    }
+    paint();
+  }
+
+  function ptrToValue(clientX) {
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return 0;
+    return clamp(round2(((clientX - rect.left) / rect.width) * 100), 0, 100);
   }
 
   function paintZones() {
     zones.replaceChildren();
-    const segs =
-      playMode === "classic"
-        ? dir === "under"
-          ? [{ lo: 0, hi: target }]
-          : [{ lo: target, hi: 100 }]
-        : activeRanges();
+    const list = sortedRanges();
+    list.forEach((r, idx) => {
+      const zone = document.createElement("div");
+      zone.className = "dice-zone";
+      zone.dataset.idx = String(idx);
+      zone.style.left = `${r.lo}%`;
+      zone.style.width = `${Math.max(0, r.hi - r.lo)}%`;
+      zone.title = "Drag to move range";
 
-    segs.forEach((r) => {
-      const el = document.createElement("span");
-      el.style.left = `${r.lo}%`;
-      el.style.width = `${Math.max(0, r.hi - r.lo)}%`;
-      zones.appendChild(el);
+      const left = document.createElement("button");
+      left.type = "button";
+      left.className = "dice-handle dice-handle-lo";
+      left.dataset.idx = String(idx);
+      left.dataset.edge = "lo";
+      left.setAttribute("aria-label", `Range ${idx + 1} low handle`);
+      left.hidden = layout === "under";
+
+      const right = document.createElement("button");
+      right.type = "button";
+      right.className = "dice-handle dice-handle-hi";
+      right.dataset.idx = String(idx);
+      right.dataset.edge = "hi";
+      right.setAttribute("aria-label", `Range ${idx + 1} high handle`);
+      right.hidden = layout === "over";
+
+      zone.append(left, right);
+      zones.appendChild(zone);
     });
+  }
+
+  function paintFields() {
+    syncing = true;
+    const list = sortedRanges();
+    const primary = list[0];
+    const ch = winChance();
+    const pays = chanceToMult(ch);
+
+    $("between-fields").hidden = layout === "under" || layout === "over";
+    $("threshold-field").hidden = layout !== "under" && layout !== "over";
+    $("split-note").hidden = layout !== "split";
+
+    if (layout === "under" || layout === "over") {
+      $("threshold-label").textContent = layout === "under" ? "Roll under" : "Roll over";
+      thresholdInput.value = (layout === "under" ? primary.hi : primary.lo).toFixed(2);
+    } else {
+      loInput.value = primary.lo.toFixed(2);
+      hiInput.value = primary.hi.toFixed(2);
+    }
+
+    if (layout === "split" && list[1]) {
+      $("range2-label").textContent = `${list[1].lo.toFixed(2)}–${list[1].hi.toFixed(2)}`;
+    }
+
+    chanceInput.value = ch.toFixed(2);
+    multInput.value = pays.toFixed(2);
+    syncing = false;
+  }
+
+  function paintPresets() {
+    document.querySelectorAll(".dice-preset").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.layout === layout);
+    });
+  }
+
+  function paint() {
+    ranges = sortedRanges();
+    paintZones();
+    paintFields();
+    paintPresets();
   }
 
   function paintNeedle(at) {
     needle.style.left = `${clamp(at, 0, 100)}%`;
-  }
-
-  function paintClassicFields() {
-    syncing = true;
-    const ch = classicChance();
-    const pays = chanceToMult(ch);
-    targetInput.value = String(target);
-    targetSlider.value = String(target);
-    chanceInput.value = ch.toFixed(2);
-    multInput.value = pays.toFixed(2);
-    $("target-label").textContent = dir === "under" ? "Roll under" : "Roll over";
-    $("chance").textContent = `${ch.toFixed(2)}%`;
-    $("pays").textContent = `${pays.toFixed(2)}×`;
-    syncing = false;
-  }
-
-  function paintRangeFields() {
-    syncing = true;
-    document.querySelectorAll(".dice-range-block").forEach((block) => {
-      const idx = Number(block.dataset.range);
-      const on = idx < rangeCount;
-      block.hidden = !on;
-      if (!on) return;
-      const r = normalizeRange(ranges[idx]);
-      ranges[idx] = r;
-      block.querySelector("[data-lo]").value = r.lo.toFixed(2);
-      block.querySelector("[data-hi]").value = r.hi.toFixed(2);
-    });
-    $("add-range").hidden = rangeCount >= 2;
-    const ch = Math.max(0.01, rangeChance());
-    const pays = chanceToMult(ch);
-    $("range-chance").value = ch.toFixed(2);
-    $("range-mult").value = pays.toFixed(2);
-    $("chance").textContent = `${ch.toFixed(2)}%`;
-    $("pays").textContent = `${pays.toFixed(2)}×`;
-    syncing = false;
-  }
-
-  function paint() {
-    classicPanel.hidden = playMode !== "classic";
-    rangePanel.hidden = playMode !== "range";
-    document.querySelectorAll(".chip[data-playmode]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.playmode === playMode);
-    });
-    document.querySelectorAll(".chip[data-dir]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.dir === dir);
-    });
-    if (playMode === "classic") paintClassicFields();
-    else paintRangeFields();
-    paintZones();
   }
 
   function paintHistory() {
@@ -191,68 +261,137 @@
     });
   }
 
-  function setPlayMode(next) {
-    if (busy || autoplay.isRunning()) return;
-    playMode = next;
+  function canEdit() {
+    return !busy && !autoplay.isRunning();
+  }
+
+  function beginDrag(kind, idx, edge, clientX) {
+    if (!canEdit()) return;
+    const list = sortedRanges();
+    const r = list[idx];
+    if (!r) return;
+    drag = {
+      kind,
+      idx,
+      edge,
+      startX: clientX,
+      startLo: r.lo,
+      startHi: r.hi,
+      width: round2(r.hi - r.lo),
+      origin: ptrToValue(clientX),
+    };
+    track.classList.add("dragging");
+    document.body.classList.add("dice-dragging");
+  }
+
+  function moveDrag(clientX) {
+    if (!drag) return;
+    const list = sortedRanges();
+    const { minLo, maxHi } = neighborBounds(drag.idx);
+    const value = ptrToValue(clientX);
+
+    if (drag.kind === "handle") {
+      let { lo, hi } = list[drag.idx];
+      if (drag.edge === "lo") {
+        if (layout === "under") return;
+        lo = clamp(value, minLo, hi - MIN_WIDTH);
+        if (layout === "over") hi = 100;
+      } else {
+        if (layout === "over") return;
+        hi = clamp(value, lo + MIN_WIDTH, maxHi);
+        if (layout === "under") lo = 0;
+      }
+      list[drag.idx] = normalizeRange({ lo, hi });
+    } else {
+      // Move whole zone, keep width.
+      let lo = round2(drag.startLo + (value - drag.origin));
+      let hi = round2(lo + drag.width);
+      if (layout === "under") {
+        lo = 0;
+        hi = clamp(hi, MIN_WIDTH, maxHi);
+      } else if (layout === "over") {
+        hi = 100;
+        lo = clamp(lo, minLo, 100 - MIN_WIDTH);
+      } else {
+        if (lo < minLo) {
+          lo = minLo;
+          hi = round2(lo + drag.width);
+        }
+        if (hi > maxHi) {
+          hi = maxHi;
+          lo = round2(hi - drag.width);
+        }
+      }
+      list[drag.idx] = normalizeRange({ lo, hi });
+    }
+
+    ranges = list;
+    // Live chance clamp: if total chance exceeds max, shrink sibling in split? skip — neighbor bounds prevent overlap.
+    if (winChance() > MAX_CHANCE) {
+      // Pull this range back toward start width.
+      const r = ranges[drag.idx];
+      const over = winChance() - MAX_CHANCE;
+      if (drag.kind === "handle" && drag.edge === "hi") {
+        r.hi = round2(r.hi - over);
+      } else if (drag.kind === "handle" && drag.edge === "lo") {
+        r.lo = round2(r.lo + over);
+      }
+      ranges[drag.idx] = normalizeRange(r);
+    }
     paint();
   }
 
-  function setDir(next) {
-    if (busy || autoplay.isRunning()) return;
-    dir = next;
+  function endDrag() {
+    if (!drag) return;
+    drag = null;
+    track.classList.remove("dragging");
+    document.body.classList.remove("dice-dragging");
     paint();
   }
 
-  function applyTarget(v) {
-    target = clamp(round2(Number(v) || 50), 2, 98);
-    paint();
-  }
+  track.addEventListener("pointerdown", (e) => {
+    if (!canEdit()) return;
+    const handle = e.target.closest(".dice-handle");
+    const zone = e.target.closest(".dice-zone");
+    if (handle) {
+      e.preventDefault();
+      handle.setPointerCapture?.(e.pointerId);
+      beginDrag("handle", Number(handle.dataset.idx), handle.dataset.edge, e.clientX);
+    } else if (zone) {
+      e.preventDefault();
+      zone.setPointerCapture?.(e.pointerId);
+      beginDrag("move", Number(zone.dataset.idx), null, e.clientX);
+    }
+  });
 
-  function applyChance(v) {
-    const ch = clamp(round2(Number(v) || classicChance()), MIN_CHANCE, MAX_CHANCE);
-    target = dir === "under" ? ch : round2(100 - ch);
-    target = clamp(target, 2, 98);
-    paint();
-  }
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    moveDrag(e.clientX);
+  });
 
-  function applyMult(v) {
-    applyChance(multToChance(Number(v) || payoutMult()));
-  }
-
-  function readRangesFromDom() {
-    document.querySelectorAll(".dice-range-block").forEach((block) => {
-      const idx = Number(block.dataset.range);
-      if (idx >= rangeCount) return;
-      ranges[idx] = normalizeRange({
-        lo: block.querySelector("[data-lo]").value,
-        hi: block.querySelector("[data-hi]").value,
-      });
-    });
-  }
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
 
   function setControlsDisabled(disabled) {
     betUI.setDisabled(disabled);
     $("play").disabled = disabled && !autoplay.isRunning();
     if (!autoplay.isRunning()) autoplay.setDisabled(disabled);
-    classicPanel.querySelectorAll("input, button").forEach((el) => {
+    $("fields").querySelectorAll("input").forEach((el) => {
       el.disabled = disabled;
     });
-    rangePanel.querySelectorAll("input, button").forEach((el) => {
+    document.querySelectorAll(".dice-preset").forEach((el) => {
       el.disabled = disabled;
     });
-    document.querySelectorAll(".chip[data-playmode], .chip[data-dir]").forEach((el) => {
-      el.disabled = disabled;
-    });
+    track.classList.toggle("locked", disabled);
   }
 
   function playRound() {
     if (busy) return Promise.resolve(false);
-    if (playMode === "range") readRangesFromDom();
     paint();
-
     const ch = winChance();
-    if (ch < 0.01 || ch > MAX_CHANCE) {
-      setStatus("Win chance must be between 1% and 95%.", "lose");
+    if (ch < MIN_CHANCE || ch > MAX_CHANCE) {
+      setStatus(`Win chance must be ${MIN_CHANCE}%–${MAX_CHANCE}%.`, "lose");
       return Promise.resolve(false);
     }
     if (!Bankroll.canBet(bet)) {
@@ -296,7 +435,6 @@
         busy = false;
         if (!autoplay.isRunning()) setControlsDisabled(false);
         else {
-          // Keep settings locked while autoplaying; only unlock play when stopped.
           $("play").disabled = true;
           betUI.setDisabled(true);
         }
@@ -311,54 +449,38 @@
     playRound,
     onRunningChange(running) {
       if (!running && !busy) setControlsDisabled(false);
-      if (running) {
-        classicPanel.querySelectorAll("input, button").forEach((el) => {
-          el.disabled = true;
-        });
-        rangePanel.querySelectorAll("input, button").forEach((el) => {
-          el.disabled = true;
-        });
-        document.querySelectorAll(".chip[data-playmode], .chip[data-dir]").forEach((el) => {
-          el.disabled = true;
-        });
-        $("play").disabled = true;
-        betUI.setDisabled(true);
-      }
+      if (running) setControlsDisabled(true);
     },
   });
 
-  document.querySelectorAll(".chip[data-playmode]").forEach((btn) => {
-    btn.addEventListener("click", () => setPlayMode(btn.dataset.playmode));
-  });
-  document.querySelectorAll(".chip[data-dir]").forEach((btn) => {
-    btn.addEventListener("click", () => setDir(btn.dataset.dir));
-  });
-
-  targetSlider.addEventListener("input", () => {
-    if (syncing || busy) return;
-    applyTarget(targetSlider.value);
-  });
-  targetInput.addEventListener("change", () => applyTarget(targetInput.value));
-  chanceInput.addEventListener("change", () => applyChance(chanceInput.value));
-  multInput.addEventListener("change", () => applyMult(multInput.value));
-
-  rangePanel.querySelectorAll("[data-lo], [data-hi]").forEach((input) => {
-    input.addEventListener("change", () => {
-      if (syncing || busy) return;
-      readRangesFromDom();
-      paint();
+  document.querySelectorAll(".dice-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!canEdit()) return;
+      applyLayout(btn.dataset.layout);
     });
   });
 
-  $("add-range").addEventListener("click", () => {
-    if (busy || rangeCount >= 2) return;
-    rangeCount = 2;
-    paint();
+  loInput.addEventListener("change", () => {
+    if (syncing || !canEdit()) return;
+    setPrimaryRange(loInput.value, hiInput.value);
   });
-  $("remove-range").addEventListener("click", () => {
-    if (busy || rangeCount < 2) return;
-    rangeCount = 1;
-    paint();
+  hiInput.addEventListener("change", () => {
+    if (syncing || !canEdit()) return;
+    setPrimaryRange(loInput.value, hiInput.value);
+  });
+  thresholdInput.addEventListener("change", () => {
+    if (syncing || !canEdit()) return;
+    const v = clamp(round2(thresholdInput.value), 2, 98);
+    if (layout === "under") setPrimaryRange(0, v);
+    else setPrimaryRange(v, 100);
+  });
+  chanceInput.addEventListener("change", () => {
+    if (syncing || !canEdit()) return;
+    setChanceCentered(chanceInput.value);
+  });
+  multInput.addEventListener("change", () => {
+    if (syncing || !canEdit()) return;
+    setChanceCentered(multToChance(multInput.value));
   });
 
   $("play").addEventListener("click", () => {
