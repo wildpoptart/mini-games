@@ -2101,6 +2101,16 @@ button.yahtzee-row:not(:disabled):hover {
   margin: 8px 0 4px;
 }
 
+.option-row.plinko-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+  .option-row.plinko-options {
+    grid-template-columns: 1fr;
+  }
+}
+
 .bet-bar.tight {
   margin-bottom: 0;
   justify-content: flex-start;
@@ -2927,4 +2937,309 @@ button.yahtzee-row:not(:disabled):hover {
 .exit-gamble-decline:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+
+/* Stake-style extras: limbo, mines, hilo, wheel, dice, chicken */
+.game-icon--limbo { color: var(--win); }
+.game-icon--mines { color: var(--danger); }
+.game-icon--hilo { color: var(--ink); }
+.game-icon--wheel { color: var(--lose); }
+.game-icon--dice { color: var(--win); }
+.game-icon--chicken { color: var(--danger); }
+
+.limbo-stage {
+  min-height: 180px;
+  gap: 10px;
+}
+
+.limbo-result {
+  font-family: var(--mono);
+  font-size: clamp(2.4rem, 8vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.limbo-result.win { color: var(--win); }
+.limbo-result.lose { color: var(--danger); }
+
+.limbo-target-label {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.limbo-field {
+  max-width: 220px;
+  margin: 8px auto 4px;
+}
+
+.limbo-chance {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.mines-shell { max-width: 420px; }
+
+.mines-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mines-meta strong { color: var(--ink); }
+
+.mines-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 300px);
+  margin: 0 auto 12px;
+}
+
+.mines-cell {
+  aspect-ratio: 1;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  font-size: 1.1rem;
+  color: var(--ink);
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+}
+
+.mines-cell:not(:disabled):hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.mines-cell.gem {
+  background: var(--tint-win);
+  border-color: var(--win);
+  color: var(--win);
+}
+
+.mines-cell.mine {
+  background: var(--tint-lose);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.mines-cell.hit {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.mines-options {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
+.hilo-stage {
+  min-height: 180px;
+  gap: 14px;
+}
+
+.hilo-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.hilo-card {
+  width: 88px;
+  height: 120px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.hilo-card.red { color: var(--danger); }
+.hilo-card.black { color: var(--ink); }
+.hilo-card.ghost {
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--muted);
+  background: var(--bg-subtle);
+}
+
+.hilo-vs {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.hilo-streak {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.wheel-stage {
+  min-height: 280px;
+  gap: 12px;
+  padding-top: 28px;
+}
+
+.wheel-pointer {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -8px;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 14px solid var(--ink);
+  z-index: 3;
+}
+
+.wheel-stage canvas {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+}
+
+.wheel-result {
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.wheel-result.win { color: var(--win); }
+.wheel-result.lose { color: var(--danger); }
+
+.dice-prime-stage {
+  min-height: 180px;
+  gap: 14px;
+  width: min(100%, 420px);
+}
+
+.dice-prime-roll {
+  font-family: var(--mono);
+  font-size: clamp(2.2rem, 7vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.dice-prime-roll.win { color: var(--win); }
+.dice-prime-roll.lose { color: var(--danger); }
+
+.dice-prime-bar {
+  position: relative;
+  width: min(100%, 320px);
+  height: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.dice-prime-bar span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--win) 55%, var(--bg));
+}
+
+.dice-prime-bar i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+
+.dice-prime-meta {
+  display: flex;
+  gap: 18px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.dice-prime-meta strong { color: var(--ink); }
+
+.chicken-meta {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.chicken-meta strong { color: var(--ink); }
+
+.chicken-stage {
+  min-height: 0;
+  max-width: 520px;
+  padding: 16px;
+}
+
+.chicken-road {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.chicken-lane {
+  aspect-ratio: 0.7;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  display: grid;
+  place-items: end center;
+  padding-bottom: 6px;
+  font-family: var(--mono);
+  font-size: clamp(0.55rem, 1.8vw, 0.7rem);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.chicken-lane.start,
+.chicken-lane.finish {
+  background: var(--bg-subtle);
+}
+
+.chicken-lane.filled {
+  background: var(--tint-win);
+  border-color: var(--win);
+  color: var(--win);
+}
+
+.chicken-lane.here {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  color: var(--ink);
+}
+
+.chicken-lane.hit {
+  background: var(--tint-lose);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+@media (max-width: 560px) {
+  .chicken-road {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }

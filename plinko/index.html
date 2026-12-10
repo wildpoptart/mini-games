@@ -17,7 +17,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="../shared/css/main.css?v=15" />
+    <link rel="stylesheet" href="../shared/css/main.css?v=17" />
   </head>
   <body>
     <header class="site-header">
@@ -47,7 +47,7 @@
 
       <div class="game-dock">
         <div id="bet-mount"></div>
-        <div class="option-row">
+        <div class="option-row plinko-options">
           <div>
             <div class="label">Risk</div>
             <div class="bet-bar tight">
@@ -64,21 +64,29 @@
               <button class="chip" data-rows="14">14</button>
             </div>
           </div>
+          <div>
+            <div class="label">Ball</div>
+            <div class="bet-bar tight">
+              <button class="chip" data-ball="small">S</button>
+              <button class="chip active" data-ball="medium">M</button>
+              <button class="chip" data-ball="large">L</button>
+            </div>
+          </div>
         </div>
         <div class="actions">
           <button class="btn primary" id="drop">Drop 1</button>
           <button class="btn" id="drop3">Drop 3</button>
         </div>
-        <p class="hint">Click the board to drop</p>
+        <p class="hint">Click the board to drop · balls bounce off each other</p>
       </div>
     </main>
 
-    <script src="../shared/js/icons.js?v=12"></script>
+    <script src="../shared/js/icons.js?v=13"></script>
     <script src="../shared/js/theme.js?v=1"></script>
-    <script src="../shared/js/bankroll.js?v=12"></script>
+    <script src="../shared/js/bankroll.js?v=13"></script>
     <script src="../shared/js/exit-gamble.js?v=1"></script>
     <script src="../shared/js/bets.js?v=2"></script>
-    <script src="../shared/js/audio.js?v=2"></script>
-    <script src="game.js?v=3"></script>
+    <script src="../shared/js/audio.js?v=3"></script>
+    <script src="game.js?v=4"></script>
   </body>
 </html>

@@ -117,6 +117,47 @@
         <path d="M10.8 6.8h2.4v2.4h-2.4z"/>
         <path d="M10.2 3.2h3.6v2.2h-3.6z"/>
       </svg>`,
+    limbo: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 17.5h16v2H4z"/>
+        <path d="M5.2 15.2 12 4.5l6.8 10.7z"/>
+      </svg>`,
+    mines: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4.2 4.2h6.2v6.2H4.2z"/>
+        <path d="M13.6 4.2h6.2v6.2h-6.2z"/>
+        <path d="M4.2 13.6h6.2v6.2H4.2z"/>
+        <path d="M13.6 13.6h6.2v6.2h-6.2z"/>
+        <circle cx="16.7" cy="16.7" r="1.5"/>
+      </svg>`,
+    hilo: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 4.5h5.2v15H7z"/>
+        <path d="M12.8 4.5H18v15h-5.2z"/>
+        <path d="M8.4 9.2h2.4v1.4H8.4z"/>
+        <path d="M14.2 13.4h2.4v1.4h-2.4z"/>
+      </svg>`,
+    wheel: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path fill-rule="evenodd" d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 0 0 0-19.2zm0 2.2a7.4 7.4 0 1 0 0 14.8 7.4 7.4 0 0 0 0-14.8z"/>
+        <path d="M12 4.2 13.3 12 12 19.8 10.7 12z"/>
+        <circle cx="12" cy="12" r="1.8"/>
+      </svg>`,
+    dice: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 4h16v16H4z"/>
+        <circle cx="8.2" cy="8.2" r="1.3"/>
+        <circle cx="15.8" cy="8.2" r="1.3"/>
+        <circle cx="12" cy="12" r="1.3"/>
+        <circle cx="8.2" cy="15.8" r="1.3"/>
+        <circle cx="15.8" cy="15.8" r="1.3"/>
+      </svg>`,
+    chicken: `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 16.5h14v2.2H5z"/>
+        <path d="M8.2 7.2c0-2 1.5-3.5 3.4-3.5 1.4 0 2.5.7 3.1 1.7L17 4.8v3.2l-1.6.6c.2.5.3 1 .3 1.6 0 2.4-1.8 4.2-4.1 4.2S7.5 12.6 7.5 10.2c0-1 .3-1.9.9-2.6z"/>
+        <circle cx="12.2" cy="8.6" r="0.7"/>
+      </svg>`,
   };
 
   function mount(el) {

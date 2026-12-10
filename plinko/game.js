@@ -1,6 +1,5 @@
 (() => {
   // Payouts fitted to the pyramid-Galton pin layout (~96–98% RTP).
-  // Old sparse pins spread balls almost flat → edge jackpots hit far too often.
   const TABLES = {
     low: {
       8: [3.3, 1.9, 1.1, 0.75, 0.35, 0.75, 1.1, 1.9, 3.3],
@@ -19,9 +18,16 @@
     },
   };
 
+  const BALL_SIZES = {
+    small: 4.5,
+    medium: 6.5,
+    large: 9,
+  };
+
   let bet = 25;
   let risk = "medium";
   let rows = 12;
+  let ballSize = "medium";
   let multipliers = TABLES.medium[12];
   let balls = [];
   let pegs = [];
@@ -39,8 +45,8 @@
   const H = canvas.height;
   const TOP = 36;
   const BOTTOM = H - 48;
+  const CUP_FLOOR = H - 10;
   const PEG_R = 3.5;
-  const BALL_R = 6.5;
 
   const betUI = BetUI.mount(document.getElementById("bet-mount"), {
     initial: 25,
@@ -49,9 +55,17 @@
     },
   });
 
+  function ballRadius() {
+    return BALL_SIZES[ballSize] || BALL_SIZES.medium;
+  }
+
+  function anyLive() {
+    return balls.some((b) => !b.done);
+  }
+
   document.querySelectorAll(".chip[data-risk]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (balls.some((b) => !b.done)) return;
+      if (anyLive()) return;
       risk = btn.dataset.risk;
       document.querySelectorAll(".chip[data-risk]").forEach((b) => {
         b.classList.toggle("active", b.dataset.risk === risk);
@@ -62,12 +76,23 @@
 
   document.querySelectorAll(".chip[data-rows]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (balls.some((b) => !b.done)) return;
+      if (anyLive()) return;
       rows = Number(btn.dataset.rows);
       document.querySelectorAll(".chip[data-rows]").forEach((b) => {
         b.classList.toggle("active", Number(b.dataset.rows) === rows);
       });
       rebuild();
+    });
+  });
+
+  document.querySelectorAll(".chip[data-ball]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (anyLive()) return;
+      ballSize = btn.dataset.ball;
+      document.querySelectorAll(".chip[data-ball]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.ball === ballSize);
+      });
+      draw();
     });
   });
 
@@ -90,11 +115,10 @@
     return Number.isInteger(m) ? String(m) : String(m);
   }
 
-  /** Tighter label for narrow slot columns (keeps full value in title). */
   function formatSlotMult(m) {
     if (Number.isInteger(m)) return String(m);
     const s = String(m);
-    if (s.startsWith("0.")) return s.slice(1); // .25 instead of 0.25
+    if (s.startsWith("0.")) return s.slice(1);
     return s;
   }
 
@@ -102,8 +126,6 @@
     pegs = [];
     const bins = multipliers.length;
     const { margin, slotW } = slotBounds();
-    // Expanding Galton pyramid: pitch locked to slot width, hex stagger.
-    // Deeper boards use a slightly looser pack so variance can grow.
     const pitchScale = rows <= 8 ? 1 : rows <= 12 ? 1.02 : 1.08;
     const gapScale = rows <= 8 ? 0.9 : rows <= 12 ? 0.86 : 0.82;
     const pitch = slotW * pitchScale;
@@ -125,8 +147,6 @@
       }
     }
 
-    // Throat pegs above the outer slots — deflect most edge approaches inward
-    // so jackpots stay rare without removing them.
     const throatY = BOTTOM - 22;
     pegs.push({ x: margin + slotW * 0.85, y: throatY });
     pegs.push({ x: W - margin - slotW * 0.85, y: throatY });
@@ -137,8 +157,6 @@
   }
 
   function bounceParams() {
-    // Softer lateral noise than the old 0.95 kick so the pin lattice
-    // actually shapes a center-weighted distribution.
     if (rows <= 8) return { kick: 0.58, minKick: 0.36 };
     if (rows <= 12) return { kick: 0.68, minKick: 0.4 };
     return { kick: 0.82, minKick: 0.48 };
@@ -187,7 +205,6 @@
     ctx.fillStyle = c.bgSubtle;
     ctx.fillRect(0, 0, W, H);
 
-    // drop cue
     ctx.fillStyle = c.line;
     ctx.beginPath();
     ctx.moveTo(W / 2, 4);
@@ -203,36 +220,50 @@
     }
 
     const { margin, slotW } = slotBounds();
+    // Cup mouths stay open; dividers + floor form the pockets.
     ctx.strokeStyle = c.line;
     ctx.lineWidth = 1.5;
     for (let i = 0; i <= multipliers.length; i++) {
       const x = margin + i * slotW;
       ctx.beginPath();
       ctx.moveTo(x, BOTTOM);
-      ctx.lineTo(x, H - 8);
+      ctx.lineTo(x, CUP_FLOOR);
       ctx.stroke();
     }
+    ctx.beginPath();
+    ctx.moveTo(margin, CUP_FLOOR);
+    ctx.lineTo(W - margin, CUP_FLOOR);
+    ctx.stroke();
+
+    // Soft lip line so the board edge reads without stopping the ball.
+    ctx.globalAlpha = 0.35;
     ctx.beginPath();
     ctx.moveTo(margin, BOTTOM);
     ctx.lineTo(W - margin, BOTTOM);
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     for (const ball of balls) {
       ctx.fillStyle = c.ink;
       ctx.beginPath();
-      ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
   function spawnBall(paid) {
+    const r = ballRadius();
     balls.push({
       x: W / 2 + (Math.random() - 0.5) * 12,
       y: 16,
       vx: (Math.random() - 0.5) * 0.8,
       vy: 0.2,
+      r,
+      mass: r * r,
       bet: paid,
       done: false,
+      sinking: false,
+      slot: -1,
       lastPeg: -1,
       pegCool: 0,
     });
@@ -252,7 +283,6 @@
       return;
     }
 
-    // Only lock after a successful wager so a failed click isn't "eaten"
     dropLockUntil = now + 120;
     Sfx.unlock();
     Bankroll.bet(total);
@@ -261,7 +291,6 @@
     const paid = bet;
     for (let i = 0; i < count; i++) {
       if (i === 0) {
-        // Spawn immediately so the rAF loop never starts empty and exits
         spawnBall(paid);
         ensureLoop();
       } else {
@@ -275,69 +304,158 @@
   }
 
   function syncOptionLocks() {
-    const active = balls.some((b) => !b.done);
-    document.querySelectorAll(".chip[data-risk], .chip[data-rows]").forEach((b) => {
-      b.disabled = active;
-    });
+    const active = anyLive();
+    document
+      .querySelectorAll(".chip[data-risk], .chip[data-rows], .chip[data-ball]")
+      .forEach((b) => {
+        b.disabled = active;
+      });
+  }
+
+  function collideBalls() {
+    for (let i = 0; i < balls.length; i++) {
+      const a = balls[i];
+      if (a.done) continue;
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j];
+        if (b.done) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const min = a.r + b.r;
+        if (dist >= min || dist === 0) continue;
+
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = min - dist;
+        const inv = 1 / (a.mass + b.mass);
+        a.x -= nx * overlap * b.mass * inv;
+        a.y -= ny * overlap * b.mass * inv;
+        b.x += nx * overlap * a.mass * inv;
+        b.y += ny * overlap * a.mass * inv;
+
+        const rvx = b.vx - a.vx;
+        const rvy = b.vy - a.vy;
+        const velAlong = rvx * nx + rvy * ny;
+        if (velAlong > 0) continue;
+
+        const e = 0.72;
+        const jImp = (-(1 + e) * velAlong) / (1 / a.mass + 1 / b.mass);
+        const ix = jImp * nx;
+        const iy = jImp * ny;
+        a.vx -= ix / a.mass;
+        a.vy -= iy / a.mass;
+        b.vx += ix / b.mass;
+        b.vy += iy / b.mass;
+      }
+    }
+  }
+
+  function enterCup(ball) {
+    if (ball.sinking || ball.done) return;
+    const { margin, slotW } = slotBounds();
+    let idx = Math.floor((ball.x - margin) / slotW);
+    idx = Math.max(0, Math.min(multipliers.length - 1, idx));
+    ball.sinking = true;
+    ball.slot = idx;
+    // Nudge into the chosen pocket and keep falling through the mouth.
+    ball.x = margin + (idx + 0.5) * slotW;
+    ball.vx *= 0.25;
+    if (ball.vy < 1.2) ball.vy = 1.2;
+  }
+
+  function constrainInCup(ball) {
+    const { margin, slotW } = slotBounds();
+    const left = margin + ball.slot * slotW + ball.r + 0.5;
+    const right = margin + (ball.slot + 1) * slotW - ball.r - 0.5;
+    if (ball.x < left) {
+      ball.x = left;
+      ball.vx = Math.abs(ball.vx) * 0.35;
+    }
+    if (ball.x > right) {
+      ball.x = right;
+      ball.vx = -Math.abs(ball.vx) * 0.35;
+    }
   }
 
   function step() {
     const { margin } = slotBounds();
-    const wallL = margin + BALL_R;
-    const wallR = W - margin - BALL_R;
     const { kick, minKick } = bounceParams();
     const now = performance.now();
 
     for (const ball of balls) {
       if (ball.done) continue;
-      ball.vy += 0.22;
+      ball.vy += ball.sinking ? 0.28 : 0.22;
       ball.x += ball.vx;
       ball.y += ball.vy;
 
-      if (ball.x < wallL) {
-        ball.x = wallL;
-        ball.vx = Math.abs(ball.vx) * 0.55;
-      }
-      if (ball.x > wallR) {
-        ball.x = wallR;
-        ball.vx = -Math.abs(ball.vx) * 0.55;
-      }
-
-      pegs.forEach((p, pi) => {
-        const dx = ball.x - p.x;
-        const dy = ball.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        const min = PEG_R + BALL_R;
-        if (dist < min && dist > 0) {
-          const nx = dx / dist;
-          const ny = dy / dist;
-          ball.x = p.x + nx * min;
-          ball.y = p.y + ny * min;
-          const dot = ball.vx * nx + ball.vy * ny;
-          ball.vx = (ball.vx - 1.6 * dot * nx) * 0.74;
-          ball.vy = (ball.vy - 1.6 * dot * ny) * 0.74;
-          ball.vx += (Math.random() - 0.5) * kick;
-          if (Math.abs(ball.vx) < 0.3) {
-            ball.vx += Math.random() < 0.5 ? -minKick : minKick;
-          }
-          if (ball.lastPeg !== pi || now > ball.pegCool) {
-            ball.lastPeg = pi;
-            ball.pegCool = now + 80;
-            Sfx.plinkoPeg();
-          }
+      if (!ball.sinking) {
+        const wallL = margin + ball.r;
+        const wallR = W - margin - ball.r;
+        if (ball.x < wallL) {
+          ball.x = wallL;
+          ball.vx = Math.abs(ball.vx) * 0.55;
         }
-      });
+        if (ball.x > wallR) {
+          ball.x = wallR;
+          ball.vx = -Math.abs(ball.vx) * 0.55;
+        }
+
+        pegs.forEach((p, pi) => {
+          const dx = ball.x - p.x;
+          const dy = ball.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const min = PEG_R + ball.r;
+          if (dist < min && dist > 0) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = p.x + nx * min;
+            ball.y = p.y + ny * min;
+            const dot = ball.vx * nx + ball.vy * ny;
+            ball.vx = (ball.vx - 1.6 * dot * nx) * 0.74;
+            ball.vy = (ball.vy - 1.6 * dot * ny) * 0.74;
+            ball.vx += (Math.random() - 0.5) * kick;
+            if (Math.abs(ball.vx) < 0.3) {
+              ball.vx += Math.random() < 0.5 ? -minKick : minKick;
+            }
+            if (ball.lastPeg !== pi || now > ball.pegCool) {
+              ball.lastPeg = pi;
+              ball.pegCool = now + 80;
+              Sfx.plinkoPeg();
+            }
+          }
+        });
+
+        // Cross the board lip → keep going down into a cup.
+        if (ball.y + ball.r >= BOTTOM) enterCup(ball);
+      } else {
+        constrainInCup(ball);
+        ball.vx *= 0.96;
+        if (ball.y + ball.r >= CUP_FLOOR) {
+          ball.y = CUP_FLOOR - ball.r;
+          finishBall(ball);
+        }
+      }
 
       const speed = Math.hypot(ball.vx, ball.vy);
-      if (speed > 8.5) {
-        ball.vx *= 8.5 / speed;
-        ball.vy *= 8.5 / speed;
+      const cap = ball.sinking ? 10 : 8.5;
+      if (speed > cap) {
+        ball.vx *= cap / speed;
+        ball.vy *= cap / speed;
       }
-
-      if (ball.y >= BOTTOM - BALL_R) finishBall(ball);
     }
 
-    balls = balls.filter((b) => !b.done || now - b.finishedAt < 350);
+    collideBalls();
+
+    // Keep sinking balls from being shoved back above the lip by collisions.
+    for (const ball of balls) {
+      if (!ball.done && ball.sinking && ball.y < BOTTOM - ball.r * 0.2) {
+        ball.y = BOTTOM - ball.r * 0.2;
+        if (ball.vy < 0.8) ball.vy = 0.8;
+      }
+    }
+
+    balls = balls.filter((b) => !b.done || now - b.finishedAt < 420);
     draw();
     syncOptionLocks();
 
@@ -357,10 +475,12 @@
     ball.vx = 0;
 
     const { margin, slotW } = slotBounds();
-    let idx = Math.floor((ball.x - margin) / slotW);
-    idx = Math.max(0, Math.min(multipliers.length - 1, idx));
+    const idx =
+      ball.slot >= 0
+        ? ball.slot
+        : Math.max(0, Math.min(multipliers.length - 1, Math.floor((ball.x - margin) / slotW)));
     ball.x = margin + (idx + 0.5) * slotW;
-    ball.y = BOTTOM - BALL_R;
+    ball.y = CUP_FLOOR - ball.r;
 
     const mult = multipliers[idx];
     const win = Math.floor(ball.bet * mult);

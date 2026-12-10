@@ -22,6 +22,12 @@ const Bankroll = (() => {
     "stoplight",
     "skeeball",
     "stacker",
+    "limbo",
+    "mines",
+    "hilo",
+    "wheel",
+    "dice",
+    "chicken",
   ];
 
   function defaults() {
