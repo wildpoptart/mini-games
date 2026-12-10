@@ -138,7 +138,7 @@
 
   document.querySelectorAll(".chip[data-move]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (busy) return;
+      if (busy || autoplay.isRunning()) return;
       setMove(btn.dataset.move);
     });
   });
@@ -169,19 +169,24 @@
     houseEl.dataset.move = m || "";
   }
 
-  function throwDown() {
-    if (busy) return;
+  function setLocked(locked) {
+    betUI.setDisabled(locked);
+    $("throw").disabled = locked;
+    document.querySelectorAll(".chip[data-move]").forEach((b) => {
+      b.disabled = locked;
+    });
+    if (!autoplay.isRunning()) autoplay.setDisabled(locked);
+  }
+
+  function playRound() {
+    if (busy) return Promise.resolve(false);
     if (!Bankroll.canBet(bet)) {
       setStatus("Not enough chips.", "lose");
-      return;
+      return Promise.resolve(false);
     }
     Bankroll.bet(bet);
     busy = true;
-    $("throw").disabled = true;
-    betUI.setDisabled(true);
-    document.querySelectorAll(".chip[data-move]").forEach((b) => {
-      b.disabled = true;
-    });
+    setLocked(true);
 
     showHouse("");
     houseEl.classList.remove("reveal");
@@ -195,44 +200,56 @@
 
     const house = houseThrow(move);
 
-    window.setTimeout(() => {
-      houseEl.classList.remove("shaking");
-      showHouse(house);
-      houseEl.classList.add("reveal");
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        houseEl.classList.remove("shaking");
+        showHouse(house);
+        houseEl.classList.add("reveal");
 
-      let mark = "T";
-      if (move === house) {
-        Bankroll.payout(bet);
-        setStatus(`Tie · ${LABEL[move]} · push`, "push");
-        mark = "T";
-      } else if (BEATS[move] === house) {
-        const win = Math.floor(bet * 1.95);
-        Bankroll.payout(win);
-        Bankroll.outcome("win");
-        setStatus(`${LABEL[move]} beats ${LABEL[house]} · +${Bankroll.fmt(win)}`, "win");
-        mark = "W";
-      } else {
-        Bankroll.outcome("lose");
-        setStatus(`${LABEL[house]} beats ${LABEL[move]} · no win`, "lose");
-        mark = "L";
-      }
+        let mark = "T";
+        if (move === house) {
+          Bankroll.payout(bet);
+          setStatus(`Tie · ${LABEL[move]} · push`, "push");
+          mark = "T";
+        } else if (BEATS[move] === house) {
+          const win = Math.floor(bet * 1.95);
+          Bankroll.payout(win);
+          Bankroll.outcome("win");
+          setStatus(`${LABEL[move]} beats ${LABEL[house]} · +${Bankroll.fmt(win)}`, "win");
+          mark = "W";
+        } else {
+          Bankroll.outcome("lose");
+          setStatus(`${LABEL[house]} beats ${LABEL[move]} · no win`, "lose");
+          mark = "L";
+        }
 
-      remember(move);
-      history.unshift(mark);
-      history = history.slice(0, 12);
-      sessionStorage.setItem("rps-history", JSON.stringify(history));
-      paintHistory();
+        remember(move);
+        history.unshift(mark);
+        history = history.slice(0, 12);
+        sessionStorage.setItem("rps-history", JSON.stringify(history));
+        paintHistory();
 
-      busy = false;
-      $("throw").disabled = false;
-      betUI.setDisabled(false);
-      document.querySelectorAll(".chip[data-move]").forEach((b) => {
-        b.disabled = false;
-      });
-    }, 700);
+        busy = false;
+        if (!autoplay.isRunning()) setLocked(false);
+        resolve(true);
+      }, 700);
+    });
   }
 
-  $("throw").addEventListener("click", throwDown);
+  const autoplay = Autoplay.mount($("auto-mount"), {
+    defaultCount: 10,
+    gapMs: 320,
+    playRound,
+    onRunningChange(running) {
+      if (!running && !busy) setLocked(false);
+      if (running) setLocked(true);
+    },
+  });
+
+  $("throw").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    playRound();
+  });
   showHouse("");
   paintHistory();
 })();

@@ -17,7 +17,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="../shared/css/main.css?v=17" />
+    <link rel="stylesheet" href="../shared/css/main.css?v=19" />
   </head>
   <body>
     <header class="site-header">
@@ -30,6 +30,7 @@
         </button>
         <div class="bank">
           <div class="bank-chips"><strong data-bank>0</strong></div>
+          <span class="bank-owed" data-owed-line hidden></span>
           <span class="bank-pnl" data-pnl>Session Even</span>
         </div>
       </div>
@@ -51,6 +52,7 @@
       </div>
       <div class="game-dock">
         <div id="bet-mount"></div>
+        <div id="auto-mount"></div>
         <p class="hint">Pays 1.95×</p>
         <div class="actions">
           <button class="btn primary" id="flip">Flip</button>
@@ -60,9 +62,10 @@
 
     <script src="../shared/js/icons.js?v=13"></script>
     <script src="../shared/js/theme.js?v=1"></script>
-    <script src="../shared/js/bankroll.js?v=13"></script>
+    <script src="../shared/js/bankroll.js?v=14"></script>
     <script src="../shared/js/exit-gamble.js?v=1"></script>
     <script src="../shared/js/bets.js?v=2"></script>
-    <script src="game.js?v=2"></script>
+    <script src="../shared/js/autoplay.js?v=1"></script>
+    <script src="game.js?v=3"></script>
   </body>
 </html>

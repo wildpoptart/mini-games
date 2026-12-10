@@ -59,48 +59,64 @@
     return Math.max(1, Math.floor((RTP / r) * 100) / 100);
   }
 
-  function play() {
-    if (busy) return;
+  function setLocked(locked) {
+    betUI.setDisabled(locked);
+    targetInput.disabled = locked;
+    $("play").disabled = locked;
+    if (!autoplay.isRunning()) autoplay.setDisabled(locked);
+  }
+
+  function playRound() {
+    if (busy) return Promise.resolve(false);
     paintChance();
     if (!Bankroll.canBet(bet)) {
       setStatus("Not enough chips.", "lose");
-      return;
+      return Promise.resolve(false);
     }
     Bankroll.bet(bet);
     busy = true;
-    $("play").disabled = true;
-    betUI.setDisabled(true);
-    targetInput.disabled = true;
+    setLocked(true);
     setStatus("Rolling…");
     resultEl.classList.remove("win", "lose");
     resultEl.textContent = "…";
 
-    window.setTimeout(() => {
-      const result = rollResult();
-      resultEl.textContent = `${result.toFixed(2)}×`;
-      history.unshift(result);
-      history = history.slice(0, 12);
-      sessionStorage.setItem("limbo-history", JSON.stringify(history));
-      paintHistory();
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        const result = rollResult();
+        resultEl.textContent = `${result.toFixed(2)}×`;
+        history.unshift(result);
+        history = history.slice(0, 12);
+        sessionStorage.setItem("limbo-history", JSON.stringify(history));
+        paintHistory();
 
-      if (result >= target) {
-        const win = Math.floor(bet * target);
-        Bankroll.payout(win);
-        Bankroll.outcome("win");
-        resultEl.classList.add("win");
-        setStatus(`Hit ${result.toFixed(2)}× · +${Bankroll.fmt(win)}`, "win");
-      } else {
-        Bankroll.outcome("lose");
-        resultEl.classList.add("lose");
-        setStatus(`Busted at ${result.toFixed(2)}×`, "lose");
-      }
+        if (result >= target) {
+          const win = Math.floor(bet * target);
+          Bankroll.payout(win);
+          Bankroll.outcome("win");
+          resultEl.classList.add("win");
+          setStatus(`Hit ${result.toFixed(2)}× · +${Bankroll.fmt(win)}`, "win");
+        } else {
+          Bankroll.outcome("lose");
+          resultEl.classList.add("lose");
+          setStatus(`Busted at ${result.toFixed(2)}×`, "lose");
+        }
 
-      busy = false;
-      $("play").disabled = false;
-      betUI.setDisabled(false);
-      targetInput.disabled = false;
-    }, 420);
+        busy = false;
+        if (!autoplay.isRunning()) setLocked(false);
+        resolve(true);
+      }, 420);
+    });
   }
+
+  const autoplay = Autoplay.mount($("auto-mount"), {
+    defaultCount: 10,
+    gapMs: 500,
+    playRound,
+    onRunningChange(running) {
+      if (!running && !busy) setLocked(false);
+      if (running) setLocked(true);
+    },
+  });
 
   targetInput.addEventListener("change", paintChance);
   targetInput.addEventListener("input", () => {
@@ -108,7 +124,10 @@
     $("target-label").textContent = `${t.toFixed(2)}×`;
     $("chance").textContent = `Win chance ${chanceFor(t).toFixed(2)}% · pays ${t.toFixed(2)}×`;
   });
-  $("play").addEventListener("click", play);
+  $("play").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    playRound();
+  });
   paintChance();
   paintHistory();
 })();

@@ -1,5 +1,4 @@
 (() => {
-  // Pip maps for faces 1–6 (3×3 grid indexes 0–8)
   const FACES = {
     1: [4],
     2: [0, 8],
@@ -34,7 +33,7 @@
 
   document.querySelectorAll(".chip[data-pick]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (busy) return;
+      if (busy || autoplay.isRunning()) return;
       setPick(btn.dataset.pick);
     });
   });
@@ -72,19 +71,24 @@
   paintDie($("die1"), 1);
   paintDie($("die2"), 1);
 
-  function roll() {
-    if (busy) return;
+  function setLocked(locked) {
+    betUI.setDisabled(locked);
+    $("roll").disabled = locked;
+    document.querySelectorAll(".chip[data-pick]").forEach((b) => {
+      b.disabled = locked;
+    });
+    if (!autoplay.isRunning()) autoplay.setDisabled(locked);
+  }
+
+  function playRound() {
+    if (busy) return Promise.resolve(false);
     if (!Bankroll.canBet(bet)) {
       setStatus("Not enough chips.", "lose");
-      return;
+      return Promise.resolve(false);
     }
     Bankroll.bet(bet);
     busy = true;
-    $("roll").disabled = true;
-    betUI.setDisabled(true);
-    document.querySelectorAll(".chip[data-pick]").forEach((b) => {
-      b.disabled = true;
-    });
+    setLocked(true);
     setStatus("Rolling…");
 
     const a = 1 + Math.floor(Math.random() * 6);
@@ -99,12 +103,13 @@
     d1.classList.add("rolling");
     d2.classList.add("rolling");
 
-    let ticks = 0;
-    const shake = window.setInterval(() => {
-      paintDie(d1, 1 + Math.floor(Math.random() * 6));
-      paintDie(d2, 1 + Math.floor(Math.random() * 6));
-      ticks += 1;
-      if (ticks >= 8) {
+    return new Promise((resolve) => {
+      let ticks = 0;
+      const shake = window.setInterval(() => {
+        paintDie(d1, 1 + Math.floor(Math.random() * 6));
+        paintDie(d2, 1 + Math.floor(Math.random() * 6));
+        ticks += 1;
+        if (ticks < 8) return;
         window.clearInterval(shake);
         paintDie(d1, a);
         paintDie(d2, b);
@@ -130,17 +135,27 @@
         }
 
         busy = false;
-        $("roll").disabled = false;
-        betUI.setDisabled(false);
-        document.querySelectorAll(".chip[data-pick]").forEach((c) => {
-          c.disabled = false;
-        });
         d1.classList.remove("rolling");
         d2.classList.remove("rolling");
-      }
-    }, 55);
+        if (!autoplay.isRunning()) setLocked(false);
+        resolve(true);
+      }, 55);
+    });
   }
 
-  $("roll").addEventListener("click", roll);
+  const autoplay = Autoplay.mount($("auto-mount"), {
+    defaultCount: 10,
+    gapMs: 280,
+    playRound,
+    onRunningChange(running) {
+      if (!running && !busy) setLocked(false);
+      if (running) setLocked(true);
+    },
+  });
+
+  $("roll").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    playRound();
+  });
   paintHistory();
 })();

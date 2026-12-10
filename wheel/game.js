@@ -129,76 +129,97 @@
     drawWheel(rotation);
   }
 
-  function spin() {
-    if (busy) return;
+  function setLocked(locked) {
+    betUI.setDisabled(locked);
+    $("spin").disabled = locked;
+    document.querySelectorAll("#risk-bar .chip").forEach((b) => {
+      b.disabled = locked;
+    });
+    if (!autoplay.isRunning()) autoplay.setDisabled(locked);
+  }
+
+  function playRound() {
+    if (busy) return Promise.resolve(false);
     if (!Bankroll.canBet(bet)) {
       setStatus("Not enough chips.", "lose");
-      return;
+      return Promise.resolve(false);
     }
     Bankroll.bet(bet);
     busy = true;
-    $("spin").disabled = true;
-    betUI.setDisabled(true);
-    document.querySelectorAll("#risk-bar .chip").forEach((b) => {
-      b.disabled = true;
-    });
+    setLocked(true);
     setStatus("Spinning…");
 
     const segs = segments();
     const n = segs.length;
     const idx = Math.floor(Math.random() * n);
     const segDeg = 360 / n;
-    // Pointer at top; wheel rotates so segment center lands under pointer.
     const target =
       rotation + 360 * 4 + (360 - (idx * segDeg + segDeg / 2)) - (rotation % 360);
     const start = rotation;
     const delta = target - start;
     const t0 = performance.now();
-    const dur = 3200;
+    const dur = autoplay.isRunning() ? 1600 : 3200;
 
-    function frame(now) {
-      const t = Math.min(1, (now - t0) / dur);
-      const ease = 1 - Math.pow(1 - t, 3);
-      rotation = start + delta * ease;
-      drawWheel(rotation);
-      if (t < 1) {
-        requestAnimationFrame(frame);
-        return;
+    return new Promise((resolve) => {
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        rotation = start + delta * ease;
+        drawWheel(rotation);
+        if (t < 1) {
+          requestAnimationFrame(frame);
+          return;
+        }
+        const mult = segs[idx];
+        $("result").textContent = fmt(mult);
+        $("result").className = `wheel-result ${mult > 0 ? "win" : "lose"}`;
+        history.unshift(mult);
+        history = history.slice(0, 12);
+        sessionStorage.setItem("wheel-history", JSON.stringify(history));
+        paintHistory();
+
+        if (mult > 0) {
+          const win = Math.floor(bet * mult);
+          Bankroll.payout(win);
+          if (win > bet) Bankroll.outcome("win");
+          else if (win < bet) Bankroll.outcome("lose");
+          setStatus(`${fmt(mult)} · +${Bankroll.fmt(win)}`, win >= bet ? "win" : "lose");
+        } else {
+          Bankroll.outcome("lose");
+          setStatus("0× · no win", "lose");
+        }
+
+        busy = false;
+        if (!autoplay.isRunning()) setLocked(false);
+        resolve(true);
       }
-      const mult = segs[idx];
-      $("result").textContent = fmt(mult);
-      $("result").className = `wheel-result ${mult > 0 ? "win" : "lose"}`;
-      history.unshift(mult);
-      history = history.slice(0, 12);
-      sessionStorage.setItem("wheel-history", JSON.stringify(history));
-      paintHistory();
-
-      if (mult > 0) {
-        const win = Math.floor(bet * mult);
-        Bankroll.payout(win);
-        if (win > bet) Bankroll.outcome("win");
-        else if (win < bet) Bankroll.outcome("lose");
-        setStatus(`${fmt(mult)} · +${Bankroll.fmt(win)}`, win >= bet ? "win" : "lose");
-      } else {
-        Bankroll.outcome("lose");
-        setStatus("0× · no win", "lose");
-      }
-
-      busy = false;
-      $("spin").disabled = false;
-      betUI.setDisabled(false);
-      document.querySelectorAll("#risk-bar .chip").forEach((b) => {
-        b.disabled = false;
-      });
-    }
-    requestAnimationFrame(frame);
+      requestAnimationFrame(frame);
+    });
   }
 
-  document.querySelectorAll("#risk-bar .chip").forEach((btn) => {
-    btn.addEventListener("click", () => setRisk(btn.dataset.risk));
+  const autoplay = Autoplay.mount($("auto-mount"), {
+    defaultCount: 5,
+    max: 50,
+    gapMs: 350,
+    playRound,
+    onRunningChange(running) {
+      if (!running && !busy) setLocked(false);
+      if (running) setLocked(true);
+    },
   });
-  $("spin").addEventListener("click", spin);
+
+  document.querySelectorAll("#risk-bar .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (autoplay.isRunning()) return;
+      setRisk(btn.dataset.risk);
+    });
+  });
+  $("spin").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    playRound();
+  });
   document.addEventListener("themechange", () => drawWheel(rotation));
   setRisk("medium");
   paintHistory();
 })();
+

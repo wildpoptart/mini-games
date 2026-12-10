@@ -5,6 +5,10 @@ const Bankroll = (() => {
   const DAY_KEY = "mini-games-day-pnl";
   const START = 1000;
   const LOAN = 1000;
+  const REPAY_COST = 1000;
+  /** Flat loan-mark penalty on bankruptcy, on top of 3× debt marks. */
+  const BANKRUPTCY_FLAT = 5;
+  const BANKRUPTCY_MULT = 3;
   const GAMES = [
     "blackjack",
     "poker",
@@ -34,6 +38,7 @@ const Bankroll = (() => {
     return {
       name: "",
       chips: START,
+      debt: 0,
       wins: 0,
       losses: 0,
       loans: 0,
@@ -50,6 +55,7 @@ const Bankroll = (() => {
         return {
           name: typeof parsed.name === "string" ? parsed.name.slice(0, 24) : "",
           chips: num(parsed.chips, base.chips),
+          debt: num(parsed.debt, 0),
           wins: num(parsed.wins, 0),
           losses: num(parsed.losses, 0),
           loans: num(parsed.loans, 0),
@@ -75,6 +81,10 @@ const Bankroll = (() => {
   function num(v, fallback) {
     const n = Number(v);
     return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : fallback;
+  }
+
+  function netOf(p) {
+    return Math.trunc(p.chips) - Math.trunc(p.debt);
   }
 
   /** Compact chip display so tight UI doesn't overflow (10K, 1.2M, 3B…). */
@@ -211,6 +221,7 @@ const Bankroll = (() => {
       ...defaults(),
       ...profile,
       chips: Math.max(0, Math.floor(profile.chips)),
+      debt: Math.max(0, Math.floor(profile.debt || 0)),
       wins: Math.max(0, Math.floor(profile.wins)),
       losses: Math.max(0, Math.floor(profile.losses)),
       loans: Math.max(0, Math.floor(profile.loans)),
@@ -233,12 +244,34 @@ const Bankroll = (() => {
     return read().chips;
   }
 
+  function debt() {
+    return read().debt;
+  }
+
+  function net() {
+    return netOf(read());
+  }
+
   function profile() {
     return read();
   }
 
   function canBet(amount) {
     return amount > 0 && amount <= read().chips;
+  }
+
+  function canRepay() {
+    const p = read();
+    return p.loans > 0 && p.chips >= REPAY_COST;
+  }
+
+  function canBankrupt() {
+    return netOf(read()) < 0;
+  }
+
+  function bankruptcyPenalty(debtAmount) {
+    const marks = Math.max(1, Math.ceil(Math.max(0, debtAmount) / LOAN));
+    return BANKRUPTCY_FLAT + marks * BANKRUPTCY_MULT;
   }
 
   function bet(amount) {
@@ -269,10 +302,43 @@ const Bankroll = (() => {
       {
         ...p,
         chips: p.chips + LOAN,
+        debt: p.debt + LOAN,
         loans: p.loans + 1,
       },
       { flashDelta: LOAN }
     );
+    return true;
+  }
+
+  function repay() {
+    if (!canRepay()) return false;
+    const p = read();
+    write(
+      {
+        ...p,
+        chips: p.chips - REPAY_COST,
+        debt: Math.max(0, p.debt - REPAY_COST),
+        loans: p.loans - 1,
+      },
+      { flashDelta: -REPAY_COST }
+    );
+    return true;
+  }
+
+  function bankruptcy() {
+    if (!canBankrupt()) return false;
+    const p = read();
+    const penalty = bankruptcyPenalty(p.debt);
+    write(
+      {
+        ...p,
+        chips: 0,
+        debt: 0,
+        loans: p.loans + penalty,
+      },
+      { flashDelta: -p.chips }
+    );
+    return true;
   }
 
   /** @deprecated use loan() */
@@ -316,11 +382,54 @@ const Bankroll = (() => {
     });
   }
 
+  function paintFinanceControls() {
+    const p = read();
+    const underwater = netOf(p) < 0;
+
+    document.querySelectorAll("[data-repay-loan]").forEach((el) => {
+      el.disabled = !canRepay();
+    });
+    document.querySelectorAll("[data-bankruptcy]").forEach((el) => {
+      el.disabled = !underwater;
+    });
+    document.querySelectorAll("[data-finance-panel]").forEach((el) => {
+      el.dataset.state = underwater ? "debt" : p.loans > 0 ? "loans" : "clear";
+    });
+  }
+
   function paint(opts = {}) {
     const p = read();
+    const worth = netOf(p);
+
     document.querySelectorAll("[data-bank]").forEach((el) => {
       el.textContent = fmt(p.chips);
-      el.title = fmtFull(p.chips) + " chips";
+      el.title =
+        p.debt > 0
+          ? `${fmtFull(p.chips)} spendable · ${fmtFull(p.debt)} owed · net ${fmtFull(worth)}`
+          : fmtFull(p.chips) + " chips";
+      el.classList.toggle("bank-negative", worth < 0);
+    });
+    document.querySelectorAll("[data-debt]").forEach((el) => {
+      el.textContent = fmt(p.debt);
+      el.title = fmtFull(p.debt) + " owed";
+      el.classList.toggle("down", p.debt > 0);
+      el.classList.toggle("flat", p.debt <= 0);
+    });
+    document.querySelectorAll("[data-net]").forEach((el) => {
+      el.textContent = worth < 0 ? "−" + fmt(Math.abs(worth)) : fmt(worth);
+      el.title = `Net worth ${fmtFull(worth)}`;
+      el.classList.remove("up", "down", "flat");
+      el.classList.add(worth > 0 ? "up" : worth < 0 ? "down" : "flat");
+    });
+    document.querySelectorAll("[data-owed-line]").forEach((el) => {
+      if (p.debt > 0) {
+        el.hidden = false;
+        el.textContent = worth < 0 ? `Net −${fmt(Math.abs(worth))}` : `Owe ${fmt(p.debt)}`;
+        el.classList.toggle("down", worth < 0 || p.debt > 0);
+      } else {
+        el.hidden = true;
+        el.textContent = "";
+      }
     });
     document.querySelectorAll("[data-wins]").forEach((el) => {
       el.textContent = fmt(p.wins);
@@ -345,8 +454,13 @@ const Bankroll = (() => {
         el.textContent = p.name || "Player";
       }
     });
+    document.querySelectorAll("[data-bankruptcy-cost]").forEach((el) => {
+      const penalty = bankruptcyPenalty(p.debt);
+      el.textContent = `+${fmt(penalty)} loan marks`;
+    });
 
     paintPnl();
+    paintFinanceControls();
 
     if (opts.chipDelta > 0) flashBank("win");
     else if (opts.chipDelta < 0) flashBank("lose");
@@ -367,12 +481,19 @@ const Bankroll = (() => {
 
   return {
     get,
+    debt,
+    net,
     profile,
     canBet,
+    canRepay,
+    canBankrupt,
     bet,
     payout,
     outcome,
     loan,
+    repay,
+    bankruptcy,
+    bankruptcyPenalty,
     reset,
     setName,
     paint,
@@ -384,5 +505,6 @@ const Bankroll = (() => {
     dayNet,
     START,
     LOAN,
+    REPAY_COST,
   };
 })();

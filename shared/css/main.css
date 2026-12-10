@@ -268,6 +268,21 @@ html[data-theme="dark"] .theme-toggle .icon-moon {
   }
 }
 
+.site-header .bank-owed {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--danger);
+}
+
+.site-header .bank strong.bank-negative {
+  color: var(--danger);
+}
+
 .site-header .bank-pnl {
   max-width: 100%;
   overflow: hidden;
@@ -1182,6 +1197,60 @@ button.yahtzee-row:not(:disabled):hover {
   text-align: left;
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+.hub-footer.finance {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.hub-footer .finance-copy {
+  margin: 0;
+}
+
+.hub-footer .finance-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hub-footer .finance-actions button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hub-footer .finance-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.hub-footer .finance-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.hub-footer .finance-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.hub-footer.finance[data-state="debt"] .finance-note {
+  color: var(--danger);
 }
 
 /* Game shell — board + dock */
@@ -3124,9 +3193,9 @@ button.yahtzee-row:not(:disabled):hover {
 .wheel-result.lose { color: var(--danger); }
 
 .dice-prime-stage {
-  min-height: 180px;
+  min-height: 200px;
   gap: 14px;
-  width: min(100%, 420px);
+  width: min(100%, 460px);
 }
 
 .dice-prime-roll {
@@ -3139,31 +3208,47 @@ button.yahtzee-row:not(:disabled):hover {
 .dice-prime-roll.win { color: var(--win); }
 .dice-prime-roll.lose { color: var(--danger); }
 
-.dice-prime-bar {
+.dice-prime-track {
   position: relative;
-  width: min(100%, 320px);
-  height: 16px;
+  width: min(100%, 400px);
+  height: 22px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--muted) 12%, var(--bg));
   overflow: hidden;
 }
 
-.dice-prime-bar span {
+.dice-prime-zones {
+  position: absolute;
+  inset: 0;
+}
+
+.dice-prime-zones span {
   position: absolute;
   top: 0;
   bottom: 0;
   background: color-mix(in srgb, var(--win) 55%, var(--bg));
 }
 
-.dice-prime-bar i {
+.dice-prime-needle {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
+  top: -5px;
+  bottom: -5px;
   width: 3px;
   margin-left: -1.5px;
   background: var(--ink);
   border-radius: 2px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dice-prime-scale {
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, 400px);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--muted);
 }
 
 .dice-prime-meta {
@@ -3175,6 +3260,103 @@ button.yahtzee-row:not(:disabled):hover {
 }
 
 .dice-prime-meta strong { color: var(--ink); }
+
+.dice-slider {
+  display: block;
+  width: min(100%, 400px);
+  margin: 8px auto 0;
+}
+
+.dice-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--win);
+}
+
+.dice-linked {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 460px);
+  margin: 12px auto 0;
+}
+
+.dice-linked .field {
+  margin: 0;
+}
+
+.dice-linked input {
+  width: 100%;
+}
+
+.dice-range-block {
+  width: min(100%, 460px);
+  margin: 10px auto 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.dice-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.dice-range-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.actions.tight {
+  margin-top: 10px;
+  justify-content: flex-start;
+}
+
+.autoplay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.autoplay-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.autoplay-count input {
+  width: 4.5rem;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  padding: 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.autoplay-left {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.btn.danger.ghost {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+
+@media (max-width: 560px) {
+  .dice-linked {
+    grid-template-columns: 1fr;
+  }
+}
 
 .chicken-meta {
   display: flex;

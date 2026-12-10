@@ -275,12 +275,12 @@
 
   function drop(count) {
     const now = performance.now();
-    if (now < dropLockUntil) return;
+    if (now < dropLockUntil) return false;
 
     const total = bet * count;
     if (!Bankroll.canBet(total)) {
       setStatus("Not enough chips.", "lose");
-      return;
+      return false;
     }
 
     dropLockUntil = now + 120;
@@ -301,7 +301,37 @@
       }
     }
     syncOptionLocks();
+    return true;
   }
+
+  function playRound() {
+    if (!Bankroll.canBet(bet)) {
+      setStatus("Not enough chips.", "lose");
+      return Promise.resolve(false);
+    }
+    const ok = drop(1);
+    return Promise.resolve(!!ok);
+  }
+
+  const autoplay = Autoplay.mount(document.getElementById("auto-mount"), {
+    defaultCount: 10,
+    gapMs: 380,
+    playRound,
+    onRunningChange(running) {
+      document.getElementById("drop").disabled = running;
+      document.getElementById("drop3").disabled = running;
+      if (running) {
+        document
+          .querySelectorAll(".chip[data-risk], .chip[data-rows], .chip[data-ball]")
+          .forEach((b) => {
+            b.disabled = true;
+          });
+      } else {
+        syncOptionLocks();
+      }
+    },
+  });
+
 
   function syncOptionLocks() {
     const active = anyLive();
@@ -502,9 +532,18 @@
     }
   }
 
-  document.getElementById("drop").addEventListener("click", () => drop(1));
-  document.getElementById("drop3").addEventListener("click", () => drop(3));
-  canvas.addEventListener("click", () => drop(1));
+  document.getElementById("drop").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    drop(1);
+  });
+  document.getElementById("drop3").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    drop(3);
+  });
+  canvas.addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    drop(1);
+  });
   stage.style.cursor = "pointer";
   stage.title = "Click board to drop";
 

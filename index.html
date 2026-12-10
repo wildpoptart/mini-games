@@ -17,7 +17,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="shared/css/main.css?v=17" />
+    <link rel="stylesheet" href="shared/css/main.css?v=19" />
   </head>
   <body class="hub">
     <header class="site-header">
@@ -30,6 +30,7 @@
         </button>
         <div class="bank">
           <div class="bank-chips"><strong data-bank>1,000</strong> chips</div>
+          <span class="bank-owed" data-owed-line hidden></span>
           <span class="bank-pnl" data-pnl>Today Even</span>
         </div>
       </div>
@@ -72,6 +73,14 @@
               <dd data-total-money>1,000</dd>
             </div>
             <div>
+              <dt>Debt</dt>
+              <dd data-debt class="flat">0</dd>
+            </div>
+            <div>
+              <dt>Net</dt>
+              <dd data-net class="flat">1,000</dd>
+            </div>
+            <div>
               <dt>Loans</dt>
               <dd data-loans>0</dd>
             </div>
@@ -79,10 +88,21 @@
           <p class="profile-note">Saved in this browser only.</p>
         </section>
 
-        <p class="hub-footer">
-          Out of chips?
-          <button type="button" id="take-loan">Take a loan (+1,000)</button>
-        </p>
+        <div class="hub-footer finance" data-finance-panel data-state="clear">
+          <p class="finance-copy">Out of chips? Borrow, repay, or wipe the slate.</p>
+          <div class="finance-actions">
+            <button type="button" id="take-loan">Take a loan (+1,000)</button>
+            <button type="button" id="repay-loan" data-repay-loan disabled>Repay loan (−1,000)</button>
+            <button type="button" id="declare-bankruptcy" data-bankruptcy disabled>
+              Declare bankruptcy
+              <span class="finance-sub" data-bankruptcy-cost>+5 loan marks</span>
+            </button>
+          </div>
+          <p class="finance-note">
+            Loans add debt. Repaying clears debt and lowers the loan count.
+            Bankruptcy zeros a negative net, but piles on loan marks that cost far more to pay down.
+          </p>
+        </div>
       </aside>
 
       <section class="hub-games" aria-label="Games">
@@ -272,7 +292,7 @@
               <span data-icon="dice"></span>
               <div>
                 <div class="name">Dice</div>
-                <div class="meta">Roll over / under</div>
+                <div class="meta">Prime Dice · Ranges</div>
               </div>
             </a>
           </li>
@@ -291,7 +311,7 @@
 
     <script src="shared/js/icons.js?v=13"></script>
     <script src="shared/js/theme.js?v=1"></script>
-    <script src="shared/js/bankroll.js?v=13"></script>
+    <script src="shared/js/bankroll.js?v=14"></script>
     <script src="shared/js/exit-gamble.js?v=1"></script>
     <script>
       const nameInput = document.getElementById("profile-name");
@@ -304,6 +324,17 @@
       });
       document.getElementById("take-loan").addEventListener("click", () => {
         Bankroll.loan();
+      });
+      document.getElementById("repay-loan").addEventListener("click", () => {
+        Bankroll.repay();
+      });
+      document.getElementById("declare-bankruptcy").addEventListener("click", () => {
+        if (!Bankroll.canBankrupt()) return;
+        const penalty = Bankroll.bankruptcyPenalty(Bankroll.debt());
+        const ok = window.confirm(
+          `Declare bankruptcy?\n\nThis clears your debt and chips, then adds ${penalty} loan marks. Each mark still costs ${Bankroll.fmt(Bankroll.REPAY_COST)} to pay down.`
+        );
+        if (ok) Bankroll.bankruptcy();
       });
     </script>
   </body>

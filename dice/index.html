@@ -17,7 +17,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="../shared/css/main.css?v=17" />
+    <link rel="stylesheet" href="../shared/css/main.css?v=19" />
   </head>
   <body>
     <header class="site-header">
@@ -30,6 +30,7 @@
         </button>
         <div class="bank">
           <div class="bank-chips"><strong data-bank>0</strong></div>
+          <span class="bank-owed" data-owed-line hidden></span>
           <span class="bank-pnl" data-pnl>Session Even</span>
         </div>
       </div>
@@ -40,39 +41,123 @@
         <div class="history-row" id="history"></div>
         <div class="stage-frame dice-prime-stage">
           <div class="dice-prime-roll" id="roll">50.00</div>
-          <div class="dice-prime-bar"><span id="fill"></span><i id="thumb"></i></div>
+          <div class="dice-prime-track" id="track" aria-hidden="true">
+            <div class="dice-prime-zones" id="zones"></div>
+            <i class="dice-prime-needle" id="needle"></i>
+          </div>
+          <div class="dice-prime-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
           <div class="dice-prime-meta">
             <span>Chance <strong id="chance">49.50%</strong></span>
             <span>Pays <strong id="pays">2.00×</strong></span>
           </div>
         </div>
-        <div class="status" id="status">Roll under or over the target</div>
+        <div class="status" id="status">Prime Dice — set your edge, then roll</div>
+
         <div class="choice-bar">
-          <button class="chip active" data-mode="under">Roll under</button>
-          <button class="chip" data-mode="over">Roll over</button>
+          <button type="button" class="chip active" data-playmode="classic">Classic</button>
+          <button type="button" class="chip" data-playmode="range">Ranges</button>
         </div>
-        <div class="field limbo-field">
-          <div class="label">Target</div>
-          <div class="field-row">
-            <input type="number" id="target" min="2" max="98" step="0.01" value="50" />
+
+        <div id="classic-panel">
+          <div class="choice-bar">
+            <button type="button" class="chip active" data-dir="under">Roll under</button>
+            <button type="button" class="chip" data-dir="over">Roll over</button>
+          </div>
+          <label class="dice-slider">
+            <input type="range" id="target-slider" min="2" max="98" step="0.01" value="50" />
+          </label>
+          <div class="dice-linked">
+            <label class="field">
+              <span class="label" id="target-label">Roll under</span>
+              <input type="number" id="target" min="2" max="98" step="0.01" value="50" />
+            </label>
+            <label class="field">
+              <span class="label">Win chance</span>
+              <div class="field-row">
+                <input type="number" id="chance-input" min="1" max="95" step="0.01" value="49.50" />
+                <span class="field-suffix">%</span>
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">Multiplier</span>
+              <div class="field-row">
+                <input type="number" id="mult-input" min="1.01" max="9900" step="0.01" value="2.00" />
+                <span class="field-suffix">×</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="range-panel" hidden>
+          <div class="dice-range-block" data-range="0">
+            <div class="dice-range-head">
+              <span class="label">Range 1</span>
+            </div>
+            <div class="dice-range-fields">
+              <label class="field">
+                <span class="label">From</span>
+                <input type="number" data-lo min="0" max="99" step="0.01" value="0" />
+              </label>
+              <label class="field">
+                <span class="label">To</span>
+                <input type="number" data-hi min="0.01" max="100" step="0.01" value="25" />
+              </label>
+            </div>
+          </div>
+          <div class="dice-range-block" data-range="1" hidden>
+            <div class="dice-range-head">
+              <span class="label">Range 2</span>
+              <button type="button" class="chip ghost" id="remove-range">Remove</button>
+            </div>
+            <div class="dice-range-fields">
+              <label class="field">
+                <span class="label">From</span>
+                <input type="number" data-lo min="0" max="99" step="0.01" value="75" />
+              </label>
+              <label class="field">
+                <span class="label">To</span>
+                <input type="number" data-hi min="0.01" max="100" step="0.01" value="100" />
+              </label>
+            </div>
+          </div>
+          <div class="actions tight">
+            <button type="button" class="btn" id="add-range">Add range</button>
+          </div>
+          <div class="dice-linked">
+            <label class="field">
+              <span class="label">Win chance</span>
+              <div class="field-row">
+                <input type="number" id="range-chance" min="0.01" max="95" step="0.01" value="50" readonly />
+                <span class="field-suffix">%</span>
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">Multiplier</span>
+              <div class="field-row">
+                <input type="number" id="range-mult" min="1.01" max="9900" step="0.01" value="1.98" readonly />
+                <span class="field-suffix">×</span>
+              </div>
+            </label>
           </div>
         </div>
       </div>
+
       <div class="game-dock">
         <div id="bet-mount"></div>
+        <div id="auto-mount"></div>
         <div class="actions">
           <button class="btn primary" id="play">Roll</button>
         </div>
-        <p class="hint">0.00–100.00 · 99% RTP</p>
+        <p class="hint">0.00–100.00 · up to two win ranges · 99% RTP</p>
       </div>
     </main>
 
     <script src="../shared/js/icons.js?v=13"></script>
     <script src="../shared/js/theme.js?v=1"></script>
-    <script src="../shared/js/bankroll.js?v=13"></script>
+    <script src="../shared/js/bankroll.js?v=14"></script>
     <script src="../shared/js/exit-gamble.js?v=1"></script>
     <script src="../shared/js/bets.js?v=2"></script>
-
-    <script src="game.js?v=1"></script>
+    <script src="../shared/js/autoplay.js?v=1"></script>
+    <script src="game.js?v=2"></script>
   </body>
 </html>

@@ -25,7 +25,7 @@
 
   document.querySelectorAll(".chip[data-side]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (busy) return;
+      if (busy || autoplay.isRunning()) return;
       setSide(btn.dataset.side);
     });
   });
@@ -51,19 +51,24 @@
     });
   }
 
-  function flip() {
-    if (busy) return;
+  function setLocked(locked) {
+    betUI.setDisabled(locked);
+    $("flip").disabled = locked;
+    document.querySelectorAll(".chip[data-side]").forEach((b) => {
+      b.disabled = locked;
+    });
+    if (!autoplay.isRunning()) autoplay.setDisabled(locked);
+  }
+
+  function playRound() {
+    if (busy) return Promise.resolve(false);
     if (!Bankroll.canBet(bet)) {
       setStatus("Not enough chips.", "lose");
-      return;
+      return Promise.resolve(false);
     }
     Bankroll.bet(bet);
     busy = true;
-    $("flip").disabled = true;
-    betUI.setDisabled(true);
-    document.querySelectorAll(".chip[data-side]").forEach((b) => {
-      b.disabled = true;
-    });
+    setLocked(true);
     setStatus("Flipping…");
 
     const result = Math.random() < 0.5 ? "heads" : "tails";
@@ -71,33 +76,45 @@
     void coin.offsetWidth;
     coin.classList.add("spinning");
 
-    window.setTimeout(() => {
-      label.textContent = result === "heads" ? "H" : "T";
-      history.unshift(result === "heads" ? "H" : "T");
-      history = history.slice(0, 12);
-      sessionStorage.setItem("coinflip-history", JSON.stringify(history));
-      paintHistory();
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        label.textContent = result === "heads" ? "H" : "T";
+        history.unshift(result === "heads" ? "H" : "T");
+        history = history.slice(0, 12);
+        sessionStorage.setItem("coinflip-history", JSON.stringify(history));
+        paintHistory();
 
-      if (result === side) {
-        const win = Math.floor(bet * 1.95);
-        Bankroll.payout(win);
-        Bankroll.outcome("win");
-        setStatus(`${result === "heads" ? "Heads" : "Tails"} · +${Bankroll.fmt(win)}`, "win");
-      } else {
-        Bankroll.outcome("lose");
-        setStatus(`${result === "heads" ? "Heads" : "Tails"} · no win`, "lose");
-      }
+        if (result === side) {
+          const win = Math.floor(bet * 1.95);
+          Bankroll.payout(win);
+          Bankroll.outcome("win");
+          setStatus(`${result === "heads" ? "Heads" : "Tails"} · +${Bankroll.fmt(win)}`, "win");
+        } else {
+          Bankroll.outcome("lose");
+          setStatus(`${result === "heads" ? "Heads" : "Tails"} · no win`, "lose");
+        }
 
-      busy = false;
-      $("flip").disabled = false;
-      betUI.setDisabled(false);
-      document.querySelectorAll(".chip[data-side]").forEach((b) => {
-        b.disabled = false;
-      });
-      coin.classList.remove("spinning");
-    }, 900);
+        busy = false;
+        coin.classList.remove("spinning");
+        if (!autoplay.isRunning()) setLocked(false);
+        resolve(true);
+      }, 900);
+    });
   }
 
-  $("flip").addEventListener("click", flip);
+  const autoplay = Autoplay.mount($("auto-mount"), {
+    defaultCount: 10,
+    gapMs: 250,
+    playRound,
+    onRunningChange(running) {
+      if (!running && !busy) setLocked(false);
+      if (running) setLocked(true);
+    },
+  });
+
+  $("flip").addEventListener("click", () => {
+    if (autoplay.isRunning()) return;
+    playRound();
+  });
   paintHistory();
 })();
