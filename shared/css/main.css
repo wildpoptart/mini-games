@@ -630,13 +630,16 @@ main {
 }
 
 .stoplight-ring {
-  --ring-size: min(280px, 72vw);
+  /* Never put bare % in a shared --ring-size: width % and height % resolve
+     against different containing blocks and can collapse the ring to a line. */
   --bulb: clamp(36px, 9.5vw, 46px);
-  /* Keep bulbs fully inside the ring box so they aren't clipped. */
-  --radius: calc((var(--ring-size) - var(--bulb)) / 2 - 4px);
+  --radius: calc((100cqi - var(--bulb)) / 2 - 4px);
   position: relative;
-  width: var(--ring-size);
-  height: var(--ring-size);
+  width: min(280px, 72vw);
+  max-width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  container-type: inline-size;
   border-radius: 50%;
   border: 1.5px solid var(--line);
   background:
@@ -2621,9 +2624,14 @@ button.yahtzee-row:not(:disabled):hover {
   }
 
   .stoplight-ring {
-    --ring-size: min(360px, 48vh, 100%);
+    width: min(360px, 48vh, 100%);
     --bulb: clamp(40px, 4.2vh, 48px);
-    --radius: calc((var(--ring-size) - var(--bulb)) / 2 - 6px);
+    --radius: calc((100cqi - var(--bulb)) / 2 - 6px);
+  }
+
+  /* Let the ring paint outside its stage without the board scroller clipping it. */
+  .game-shell:has(.stoplight-ring) .game-board {
+    overflow: visible;
   }
 
   .stacker-stage {
