@@ -2803,7 +2803,7 @@ button.yahtzee-row:not(:disabled):hover {
   }
 
   .poker-table-view .game-board {
-    overflow: hidden;
+    overflow: auto;
   }
 
   .poker-table {

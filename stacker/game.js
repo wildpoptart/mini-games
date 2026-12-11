@@ -47,6 +47,7 @@
   let timer = 0;
   let stepMs = 120;
   let pendingCash = null;
+  let placing = false;
   let history = JSON.parse(sessionStorage.getItem("stacker-history") || "[]");
 
   const $ = (id) => document.getElementById(id);
@@ -179,7 +180,7 @@
     const running = phase === "running";
     const check = phase === "checkpoint";
     $("go").disabled = running || check;
-    $("stop").disabled = !running;
+    $("stop").disabled = !running || placing;
     $("actions").classList.toggle("hidden", check);
     $("cashout-actions").classList.toggle("hidden", !check);
     betUI.setDisabled(running || check);
@@ -256,7 +257,9 @@
   }
 
   function place() {
-    if (phase !== "running") return;
+    if (phase !== "running" || placing) return;
+    placing = true;
+    setControls();
     clearTimer();
 
     let start = pos;
@@ -272,6 +275,7 @@
       start = left;
       if (nextWidth <= 0) {
         paintStack();
+        placing = false;
         endLose();
         return;
       }
@@ -284,12 +288,14 @@
     paintMeta();
 
     if (floor >= ROWS) {
+      placing = false;
       endWin();
       return;
     }
 
     const hit = cfg().checkpoints.find((p) => p.floor === floor);
     if (hit) {
+      placing = false;
       offerCheckpoint(hit);
       return;
     }
@@ -299,6 +305,7 @@
     dir = Math.random() < 0.5 ? 1 : -1;
     stepMs = speedForFloor();
     setStatus(`Floor ${floor} locked · ${width} wide`);
+    placing = false;
     setControls();
     timer = window.setTimeout(tick, stepMs);
   }
@@ -318,6 +325,7 @@
     dir = 1;
     stepMs = cfg().baseMs;
     pendingCash = null;
+    placing = false;
     buildGrid();
     paintStack();
     paintMeta();

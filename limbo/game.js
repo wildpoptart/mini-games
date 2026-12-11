@@ -46,9 +46,11 @@
   function paintHistory() {
     const row = $("history");
     row.replaceChildren();
-    history.slice(0, 12).forEach((m) => {
+    history.slice(0, 12).forEach((h) => {
+      const m = typeof h === "number" ? h : h.result;
+      const aim = typeof h === "number" ? target : h.target;
       const pill = document.createElement("span");
-      pill.className = `pill ${m >= target ? "high" : "low"}`;
+      pill.className = `pill ${m >= aim ? "high" : "low"}`;
       pill.textContent = `${m.toFixed(2)}×`;
       row.appendChild(pill);
     });
@@ -82,14 +84,14 @@
 
     return new Promise((resolve) => {
       window.setTimeout(() => {
-        const result = rollResult();
-        resultEl.textContent = `${result.toFixed(2)}×`;
-        history.unshift(result);
-        history = history.slice(0, 12);
-        sessionStorage.setItem("limbo-history", JSON.stringify(history));
-        paintHistory();
+      const result = rollResult();
+      resultEl.textContent = `${result.toFixed(2)}×`;
+      history.unshift({ result, target });
+      history = history.slice(0, 12);
+      sessionStorage.setItem("limbo-history", JSON.stringify(history));
+      paintHistory();
 
-        if (result >= target) {
+      if (result >= target) {
           const win = Math.floor(bet * target);
           Bankroll.payout(win);
           Bankroll.outcome("win");

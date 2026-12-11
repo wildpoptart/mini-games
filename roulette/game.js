@@ -379,9 +379,14 @@
           (won > 0 ? `Win +${Bankroll.fmt(won)}. ` : "No win. ") + "Bets locked for next spin.";
         status.className = won > 0 ? "status win" : "status";
       } else {
+        // Layout chips were already paid for this spin — don't wipe them for free.
+        // Keep the table for viewing; clear without charging again.
         bets = {};
-        status.textContent = "Not enough chips to keep locked bets.";
-        status.className = "status lose";
+        undoStack = [];
+        status.textContent =
+          (won > 0 ? `Win +${Bankroll.fmt(won)}. ` : "No win. ") +
+          "Not enough chips to re-lock the same bets.";
+        status.className = won > 0 ? "status win" : "status lose";
       }
     } else {
       bets = {};

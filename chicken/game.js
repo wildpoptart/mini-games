@@ -26,6 +26,7 @@
   let phase = "lobby"; // lobby | play | done
   let lane = 0;
   let stake = 0;
+  let busy = false;
   let history = JSON.parse(sessionStorage.getItem("chicken-history") || "[]");
 
   const $ = (id) => document.getElementById(id);
@@ -108,7 +109,8 @@
     document.querySelectorAll("#diff-bar .chip").forEach((b) => {
       b.disabled = phase === "play";
     });
-    $("cashout").disabled = lane === 0;
+    $("step").disabled = busy || phase !== "play";
+    $("cashout").disabled = busy || lane === 0 || phase !== "play";
   }
 
   function setDiff(next) {
@@ -138,6 +140,7 @@
 
   function bust() {
     phase = "done";
+    busy = false;
     Bankroll.outcome("lose");
     history.unshift("X");
     history = history.slice(0, 10);
@@ -150,12 +153,15 @@
   }
 
   function step() {
-    if (phase !== "play") return;
+    if (phase !== "play" || busy) return;
+    busy = true;
+    setControls();
     const next = lane + 1;
     if (Math.random() < hitChance()) {
       lane = next;
       paintMeta();
       bust();
+      busy = false;
       return;
     }
     lane = next;
@@ -173,15 +179,17 @@
       phase = "done";
       setStatus(`Made it · ${m.toFixed(2)}× · +${Bankroll.fmt(win)}`, "win");
       stake = 0;
+      busy = false;
       setControls();
       return;
     }
     setStatus(`Lane ${lane} clear · ${currentMult().toFixed(2)}×`, "win");
+    busy = false;
     setControls();
   }
 
   function cashout() {
-    if (phase !== "play" || lane === 0) return;
+    if (phase !== "play" || lane === 0 || busy) return;
     const m = currentMult();
     const win = Math.floor(stake * m);
     Bankroll.payout(win);

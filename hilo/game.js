@@ -27,6 +27,7 @@
   let phase = "lobby";
   let current = null;
   let streak = 0;
+  let busy = false;
   let history = JSON.parse(sessionStorage.getItem("hilo-history") || "[]");
 
   const $ = (id) => document.getElementById(id);
@@ -87,7 +88,9 @@
     $("lobby-actions").classList.toggle("hidden", phase === "play");
     $("play-actions").classList.toggle("hidden", phase !== "play");
     betUI.setDisabled(phase === "play");
-    $("cashout").disabled = streak === 0;
+    $("higher").disabled = busy || phase !== "play";
+    $("lower").disabled = busy || phase !== "play";
+    $("cashout").disabled = busy || streak === 0 || phase !== "play";
   }
 
   function start() {
@@ -109,7 +112,9 @@
   }
 
   function call(dir) {
-    if (phase !== "play" || !current) return;
+    if (phase !== "play" || !current || busy) return;
+    busy = true;
+    setControls();
     let next = drawCard();
     // Skip pure ties by redrawing a few times.
     for (let i = 0; i < 8 && next.v === current.v; i++) next = drawCard();
@@ -121,11 +126,13 @@
     const tie = next.v === current.v;
 
     window.setTimeout(() => {
+      busy = false;
       if (tie) {
         setStatus("Tie — draw again", "push");
         current = next;
         paintCard($("current-card"), current);
         paintCard($("next-card"), null, true);
+        setControls();
         return;
       }
       if (!win) {
@@ -153,7 +160,7 @@
   }
 
   function cashout() {
-    if (phase !== "play" || streak === 0) return;
+    if (phase !== "play" || streak === 0 || busy) return;
     const m = mult();
     const win = Math.floor(stake * m);
     Bankroll.payout(win);

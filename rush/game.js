@@ -128,10 +128,12 @@
     cancelAnimationFrame(raf);
     const win = Math.floor(bet * mult);
     Bankroll.payout(win);
-    Bankroll.outcome("win");
+    if (win > bet) Bankroll.outcome("win");
+    else if (win < bet) Bankroll.outcome("lose");
     multEl.classList.add("cashed");
     sub.textContent = `+${Bankroll.fmt(win)}`;
-    setStatus(`Cashed ${mult.toFixed(2)}× · +${Bankroll.fmt(win)}`, "win");
+    const kind = win > bet ? "win" : win < bet ? "lose" : "push";
+    setStatus(`Cashed ${mult.toFixed(2)}× · +${Bankroll.fmt(win)}`, kind);
     history.unshift(mult);
     history = history.slice(0, 12);
     sessionStorage.setItem("rush-history", JSON.stringify(history));

@@ -55,10 +55,10 @@ const ExitGamble = (() => {
         mode: "down",
         stake,
         title: "Clear the slate?",
-        body: `You're down ${Bankroll.fmt(stake)} today. Flip to wipe it—or double the debt.`,
+        body: `You're down ${Bankroll.fmt(stake)} today. Flip to wipe it—or lose that much again.`,
         accept: "Gamble the debt",
         winCopy: (s) => `Clean slate. Recovered ${Bankroll.fmt(s)}.`,
-        loseCopy: (s) => `Debt doubled. −${Bankroll.fmt(s)} more.`,
+        loseCopy: (s) => `Deeper hole. −${Bankroll.fmt(s)} more.`,
       };
     }
 

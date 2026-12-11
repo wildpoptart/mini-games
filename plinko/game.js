@@ -251,7 +251,7 @@
     }
   }
 
-  function spawnBall(paid) {
+  function spawnBall(paid, onDone) {
     const r = ballRadius();
     balls.push({
       x: W / 2 + (Math.random() - 0.5) * 12,
@@ -266,6 +266,7 @@
       slot: -1,
       lastPeg: -1,
       pegCool: 0,
+      onDone: typeof onDone === "function" ? onDone : null,
     });
   }
 
@@ -273,7 +274,7 @@
     if (!raf) raf = requestAnimationFrame(step);
   }
 
-  function drop(count) {
+  function drop(count, onEachDone) {
     const now = performance.now();
     if (now < dropLockUntil) return false;
 
@@ -290,12 +291,13 @@
 
     const paid = bet;
     for (let i = 0; i < count; i++) {
+      const done = onEachDone || null;
       if (i === 0) {
-        spawnBall(paid);
+        spawnBall(paid, done);
         ensureLoop();
       } else {
         window.setTimeout(() => {
-          spawnBall(paid);
+          spawnBall(paid, done);
           ensureLoop();
         }, i * 160);
       }
@@ -305,21 +307,25 @@
   }
 
   function playRound() {
+    if (anyLive()) return Promise.resolve(false);
     if (!Bankroll.canBet(bet)) {
       setStatus("Not enough chips.", "lose");
       return Promise.resolve(false);
     }
-    const ok = drop(1);
-    return Promise.resolve(!!ok);
+    return new Promise((resolve) => {
+      const ok = drop(1, () => resolve(true));
+      if (!ok) resolve(false);
+    });
   }
 
   const autoplay = Autoplay.mount(document.getElementById("auto-mount"), {
     defaultCount: 10,
-    gapMs: 380,
+    gapMs: 220,
     playRound,
     onRunningChange(running) {
       document.getElementById("drop").disabled = running;
       document.getElementById("drop3").disabled = running;
+      betUI.setDisabled(running || anyLive());
       if (running) {
         document
           .querySelectorAll(".chip[data-risk], .chip[data-rows], .chip[data-ball]")
@@ -332,14 +338,18 @@
     },
   });
 
-
   function syncOptionLocks() {
-    const active = anyLive();
+    const active = anyLive() || autoplay.isRunning();
     document
       .querySelectorAll(".chip[data-risk], .chip[data-rows], .chip[data-ball]")
       .forEach((b) => {
         b.disabled = active;
       });
+    betUI.setDisabled(active);
+    if (!autoplay.isRunning()) {
+      document.getElementById("drop").disabled = false;
+      document.getElementById("drop3").disabled = false;
+    }
   }
 
   function collideBalls() {
@@ -530,6 +540,13 @@
       Bankroll.outcome("lose");
       setStatus(`${formatMult(mult)}× · +${Bankroll.fmt(win)}`, "lose");
     }
+
+    if (typeof ball.onDone === "function") {
+      const done = ball.onDone;
+      ball.onDone = null;
+      done();
+    }
+    syncOptionLocks();
   }
 
   document.getElementById("drop").addEventListener("click", () => {
